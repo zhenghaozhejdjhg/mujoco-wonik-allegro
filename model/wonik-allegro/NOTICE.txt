@@ -1,0 +1,19 @@
+Allegro Hand V3
+
+Built by:   Wonik
+Licence:    BSD 2-Clause
+Source:     https://github.com/google-deepmind/mujoco_menagerie/tree/main/wonik_allegro
+Collection: MuJoCo Menagerie
+Packaged:   2026-12-01 by urdfbase.com/models/wonik-allegro/
+
+This folder holds the model written as URDF, with mesh paths rewritten to
+meshes/ so they resolve wherever the folder is opened. The original files, with
+the paths their authors wrote, are at the source above.
+
+What did not survive the conversion:
+  - link "rf_tip": capsule in collision became a cylinder — URDF has no capsule primitive, the rounded caps are lost
+  - link "mf_tip": capsule in collision became a cylinder — URDF has no capsule primitive, the rounded caps are lost
+  - link "ff_tip": capsule in collision became a cylinder — URDF has no capsule primitive, the rounded caps are lost
+  - link "th_tip": capsule in collision became a cylinder — URDF has no capsule primitive, the rounded caps are lost
+
+The robot belongs to the people who built it. Credit the source, not this site.

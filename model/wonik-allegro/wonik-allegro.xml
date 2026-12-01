@@ -1,0 +1,216 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mujoco model="allegro_left">
+  <!-- 由 tools/urdf2mjcf.py 从 wonik-allegro.urdf 生成（脚手架，参数按需微调） -->
+  <compiler angle="radian" />
+  <size njmax="600" nconmax="150" nstack="300000" />
+  <option timestep="0.001" gravity="0 0 -9.81" integrator="implicitfast" />
+  <default>
+    <site rgba="0.8 0.6 0.7 0.3" type="ellipsoid" group="3" />
+    <geom contype="0" conaffinity="0" condim="4" margin="1e-3" solref="0.05 0.8" solimp="0.8 0.99 0.01" friction="0.6 0.005 0.0001" />
+    <joint armature="0.01" damping="0.1" />
+    <default class="allegro_left">
+      <joint damping="5" />
+    </default>
+  </default>
+  <visual>
+    <rgba contactpoint="1.0 1.0 0.6 0.8" contactforce="0.2 0.98 0.2 0.8" com="0.502 1.0 0 0.5" />
+    <scale contactwidth="0.08" contactheight="0.05" forcewidth="0.03" com="0.1" />
+  </visual>
+  <asset>
+    <mesh name="base_link_left" file="meshes/base_link_left.stl" />
+    <mesh name="link_0_0" file="meshes/link_0.0.stl" />
+    <mesh name="link_1_0" file="meshes/link_1.0.stl" />
+    <mesh name="link_2_0" file="meshes/link_2.0.stl" />
+    <mesh name="link_3_0" file="meshes/link_3.0.stl" />
+    <mesh name="link_3_0_tip" file="meshes/link_3.0_tip.stl" />
+    <mesh name="link_12_0_left" file="meshes/link_12.0_left.stl" />
+    <mesh name="link_13_0" file="meshes/link_13.0.stl" />
+    <mesh name="link_14_0" file="meshes/link_14.0.stl" />
+    <mesh name="link_15_0" file="meshes/link_15.0.stl" />
+    <mesh name="link_15_0_tip" file="meshes/link_15.0_tip.stl" />
+    <texture name="sky_tex" type="skybox" builtin="gradient" rgb1="1 1 1" rgb2="0.3 0.3 0.8" width="100" height="100" />
+    <texture name="floor_tex" type="2d" builtin="checker" rgb1=".2 .3 .4" rgb2=".1 .2 .3" width="100" height="100" />
+    <material name="link_mat" rgba="0.75 0.75 0.78 1" shininess="0.85" specular="0.75" reflectance="0.65" />
+    <material name="floor_mat" texture="floor_tex" texrepeat="10 10" reflectance="0.5" />
+    <material name="palm_mat" rgba="0.2 0.2 0.2 1" shininess="0.85" specular="0.75" reflectance="0.65" />
+    <material name="rf_tip_mat" rgba="0.9 0.9 0.9 1" shininess="0.85" specular="0.75" reflectance="0.65" />
+  </asset>
+  <worldbody>
+    <geom name="ground" type="plane" pos="0 0 -0.056738533" size="10 10 0.1" contype="1" conaffinity="2097150" material="floor_mat" />
+    <light directional="true" diffuse="0.8 0.8 0.8" specular="0.3 0.3 0.3" pos="0 0 4" dir="0 0 -1" castshadow="true" />
+    <light mode="targetbodycom" target="th_distal" diffuse="0.5 0.5 0.5" pos="0 4 4" dir="0 -1 -1" />
+    <!-- 固定视角相机：Viewer 中 Options → Camera 选择 -->
+    <camera name="fixed_view" pos="1.5 -1.5 1" mode="targetbody" target="th_distal" fovy="45" />
+    <!-- 机器人链（URDF → MJCF）；固定到世界的基座仅渲染，需要碰撞时自行设置 contype/conaffinity -->
+    <body name="palm">
+      <geom quat="0.70710678 -0.70710678 0 0" type="mesh" mesh="base_link_left" material="palm_mat" />
+      <geom pos="-0.0093 0 -0.0475" type="box" size="0.0204 0.0565 0.0475" group="3" rgba="0 0 0 0" />
+      <body name="rf_base" pos="0 0.0435 -0.001542" quat="0.99904822 -0.04361941 0 0">
+        <inertial pos="0 0 0" mass="0.001" diaginertia="1e-5 1e-5 1e-5" />
+        <joint name="rfj0" class="allegro_left" pos="0 0 0" axis="0 0 1" limited="true" range="-0.47 0.47" />
+        <geom type="mesh" mesh="link_0_0" material="palm_mat" />
+        <geom pos="0 0 0.0082" type="box" size="0.0098 0.01375 0.0082" group="3" rgba="0 0 0 0" contype="2" conaffinity="2097145" />
+        <body name="rf_proximal" pos="0 0 0.0164">
+          <inertial pos="0 0 0" mass="0.001" diaginertia="1e-5 1e-5 1e-5" />
+          <joint name="rfj1" class="allegro_left" pos="0 0 0" axis="0 1 0" limited="true" range="-0.196 1.61" />
+          <geom type="mesh" mesh="link_1_0" material="palm_mat" />
+          <geom pos="0 0 0.027" type="box" size="0.0098 0.01375 0.027" group="3" rgba="0 0 0 0" contype="4" conaffinity="2097137" />
+          <body name="rf_medial" pos="0 0 0.054">
+            <inertial pos="0 0 0" mass="0.001" diaginertia="1e-5 1e-5 1e-5" />
+            <joint name="rfj2" class="allegro_left" pos="0 0 0" axis="0 1 0" limited="true" range="-0.174 1.709" />
+            <geom type="mesh" mesh="link_2_0" material="palm_mat" />
+            <geom pos="0 0 0.0192" type="box" size="0.0098 0.01375 0.0192" group="3" rgba="0 0 0 0" contype="8" conaffinity="2097123" />
+            <body name="rf_distal" pos="0 0 0.0384">
+              <inertial pos="0 0 0" mass="0.001" diaginertia="1e-5 1e-5 1e-5" />
+              <joint name="rfj3" class="allegro_left" pos="0 0 0" axis="0 1 0" limited="true" range="-0.227 1.618" />
+              <geom type="mesh" mesh="link_3_0" material="palm_mat" />
+              <geom pos="0 0 0.008" type="box" size="0.0098 0.01375 0.008" group="3" rgba="0 0 0 0" contype="16" conaffinity="2097095" />
+              <body name="rf_tip">
+                <geom pos="0 0 0.0267" type="mesh" mesh="link_3_0_tip" material="rf_tip_mat" />
+                <geom pos="0 0 0.019" type="cylinder" size="0.012 0.01" group="3" rgba="0 0 0 0" contype="32" conaffinity="2097103" />
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="mf_base" pos="0 0 0.0007">
+        <inertial pos="0 0 0" mass="0.001" diaginertia="1e-5 1e-5 1e-5" />
+        <joint name="mfj0" class="allegro_left" pos="0 0 0" axis="0 0 1" limited="true" range="-0.47 0.47" />
+        <geom type="mesh" mesh="link_0_0" material="palm_mat" />
+        <geom pos="0 0 0.0082" type="box" size="0.0098 0.01375 0.0082" group="3" rgba="0 0 0 0" contype="64" conaffinity="2096959" />
+        <body name="mf_proximal" pos="0 0 0.0164">
+          <inertial pos="0 0 0" mass="0.001" diaginertia="1e-5 1e-5 1e-5" />
+          <joint name="mfj1" class="allegro_left" pos="0 0 0" axis="0 1 0" limited="true" range="-0.196 1.61" />
+          <geom type="mesh" mesh="link_1_0" material="palm_mat" />
+          <geom pos="0 0 0.027" type="box" size="0.0098 0.01375 0.027" group="3" rgba="0 0 0 0" contype="128" conaffinity="2096703" />
+          <body name="mf_medial" pos="0 0 0.054">
+            <inertial pos="0 0 0" mass="0.001" diaginertia="1e-5 1e-5 1e-5" />
+            <joint name="mfj2" class="allegro_left" pos="0 0 0" axis="0 1 0" limited="true" range="-0.174 1.709" />
+            <geom type="mesh" mesh="link_2_0" material="palm_mat" />
+            <geom pos="0 0 0.0192" type="box" size="0.0098 0.01375 0.0192" group="3" rgba="0 0 0 0" contype="256" conaffinity="2096255" />
+            <body name="mf_distal" pos="0 0 0.0384">
+              <inertial pos="0 0 0" mass="0.001" diaginertia="1e-5 1e-5 1e-5" />
+              <joint name="mfj3" class="allegro_left" pos="0 0 0" axis="0 1 0" limited="true" range="-0.227 1.618" />
+              <geom type="mesh" mesh="link_3_0" material="palm_mat" />
+              <geom pos="0 0 0.008" type="box" size="0.0098 0.01375 0.008" group="3" rgba="0 0 0 0" contype="512" conaffinity="2095359" />
+              <body name="mf_tip">
+                <geom pos="0 0 0.0267" type="mesh" mesh="link_3_0_tip" material="rf_tip_mat" />
+                <geom pos="0 0 0.019" type="cylinder" size="0.012 0.01" group="3" rgba="0 0 0 0" contype="1024" conaffinity="2095615" />
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="ff_base" pos="0 -0.0435 -0.001542" quat="0.99904822 0.04361941 0 0">
+        <inertial pos="0 0 0" mass="0.001" diaginertia="1e-5 1e-5 1e-5" />
+        <joint name="ffj0" class="allegro_left" pos="0 0 0" axis="0 0 1" limited="true" range="-0.47 0.47" />
+        <geom type="mesh" mesh="link_0_0" material="palm_mat" />
+        <geom pos="0 0 0.0082" type="box" size="0.0098 0.01375 0.0082" group="3" rgba="0 0 0 0" contype="2048" conaffinity="2091007" />
+        <body name="ff_proximal" pos="0 0 0.0164">
+          <inertial pos="0 0 0" mass="0.001" diaginertia="1e-5 1e-5 1e-5" />
+          <joint name="ffj1" class="allegro_left" pos="0 0 0" axis="0 1 0" limited="true" range="-0.196 1.61" />
+          <geom type="mesh" mesh="link_1_0" material="palm_mat" />
+          <geom pos="0 0 0.027" type="box" size="0.0098 0.01375 0.027" group="3" rgba="0 0 0 0" contype="4096" conaffinity="2082815" />
+          <body name="ff_medial" pos="0 0 0.054">
+            <inertial pos="0 0 0" mass="0.001" diaginertia="1e-5 1e-5 1e-5" />
+            <joint name="ffj2" class="allegro_left" pos="0 0 0" axis="0 1 0" limited="true" range="-0.174 1.709" />
+            <geom type="mesh" mesh="link_2_0" material="palm_mat" />
+            <geom pos="0 0 0.0192" type="box" size="0.0098 0.01375 0.0192" group="3" rgba="0 0 0 0" contype="8192" conaffinity="2068479" />
+            <body name="ff_distal" pos="0 0 0.0384">
+              <inertial pos="0 0 0" mass="0.001" diaginertia="1e-5 1e-5 1e-5" />
+              <joint name="ffj3" class="allegro_left" pos="0 0 0" axis="0 1 0" limited="true" range="-0.227 1.618" />
+              <geom type="mesh" mesh="link_3_0" material="palm_mat" />
+              <geom pos="0 0 0.008" type="box" size="0.0098 0.01375 0.008" group="3" rgba="0 0 0 0" contype="16384" conaffinity="2039807" />
+              <body name="ff_tip">
+                <geom pos="0 0 0.0267" type="mesh" mesh="link_3_0_tip" material="rf_tip_mat" />
+                <geom pos="0 0 0.019" type="cylinder" size="0.012 0.01" group="3" rgba="0 0 0 0" contype="32768" conaffinity="2047999" />
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="th_base" pos="-0.0182 -0.019333 -0.045987" quat="0.47771409 0.5213341 -0.5213341 0.47771409">
+        <inertial pos="0 0 0" mass="0.001" diaginertia="1e-5 1e-5 1e-5" />
+        <joint name="thj0" class="allegro_left" pos="0 0 0" axis="1 0 0" limited="true" range="0.263 1.396" />
+        <geom quat="0 1 0 0" type="mesh" mesh="link_12_0_left" material="palm_mat" />
+        <geom pos="-0.0179 0.009 0.0145" type="box" size="0.0179 0.017 0.02275" group="3" rgba="0 0 0 0" contype="65536" conaffinity="1900543" />
+        <body name="th_proximal" pos="-0.027 -0.005 0.0399">
+          <inertial pos="0 0 0" mass="0.001" diaginertia="1e-5 1e-5 1e-5" />
+          <joint name="thj1" class="allegro_left" pos="0 0 0" axis="0 0 -1" limited="true" range="-0.105 1.163" />
+          <geom type="mesh" mesh="link_13_0" material="palm_mat" />
+          <geom pos="0 0 0.00885" type="box" size="0.0098 0.01375 0.00885" group="3" rgba="0 0 0 0" contype="131072" conaffinity="1638399" />
+          <body name="th_medial" pos="0 0 0.0177">
+            <inertial pos="0 0 0" mass="0.001" diaginertia="1e-5 1e-5 1e-5" />
+            <joint name="thj2" class="allegro_left" pos="0 0 0" axis="0 1 0" limited="true" range="-0.189 1.644" />
+            <geom type="mesh" mesh="link_14_0" material="palm_mat" />
+            <geom pos="0 0 0.0257" type="box" size="0.0098 0.01375 0.0257" group="3" rgba="0 0 0 0" contype="262144" conaffinity="1179647" />
+            <body name="th_distal" pos="0 0 0.0514">
+              <inertial pos="0 0 0" mass="0.001" diaginertia="1e-5 1e-5 1e-5" />
+              <joint name="thj3" class="allegro_left" pos="0 0 0" axis="0 1 0" limited="true" range="-0.162 1.719" />
+              <geom type="mesh" mesh="link_15_0" material="palm_mat" />
+              <geom pos="0 0 0.0157" type="box" size="0.0098 0.01375 0.0157" group="3" rgba="0 0 0 0" contype="524288" conaffinity="262143" />
+              <site name="allegro_left_eef_site" pos="0 0 0.05" size="0.02" rgba="0 0 0 0" />
+              <body name="th_tip">
+                <geom pos="0 0 0.0423" type="mesh" mesh="link_15_0_tip" material="rf_tip_mat" />
+                <geom pos="0 0 0.035" type="cylinder" size="0.012 0.008" group="3" rgba="0 0 0 0" contype="1048576" conaffinity="524287" />
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <!-- 电机名必须是 <Robot name>_trq_ctrl<N>，与 robot_config.xml 一致 -->
+    <motor name="allegro_left_trq_ctrl1" joint="rfj0" ctrllimited="true" ctrlrange="-100 100" />
+    <motor name="allegro_left_trq_ctrl2" joint="rfj1" ctrllimited="true" ctrlrange="-100 100" />
+    <motor name="allegro_left_trq_ctrl3" joint="rfj2" ctrllimited="true" ctrlrange="-100 100" />
+    <motor name="allegro_left_trq_ctrl4" joint="rfj3" ctrllimited="true" ctrlrange="-100 100" />
+    <motor name="allegro_left_trq_ctrl5" joint="mfj0" ctrllimited="true" ctrlrange="-100 100" />
+    <motor name="allegro_left_trq_ctrl6" joint="mfj1" ctrllimited="true" ctrlrange="-100 100" />
+    <motor name="allegro_left_trq_ctrl7" joint="mfj2" ctrllimited="true" ctrlrange="-100 100" />
+    <motor name="allegro_left_trq_ctrl8" joint="mfj3" ctrllimited="true" ctrlrange="-100 100" />
+    <motor name="allegro_left_trq_ctrl9" joint="ffj0" ctrllimited="true" ctrlrange="-100 100" />
+    <motor name="allegro_left_trq_ctrl10" joint="ffj1" ctrllimited="true" ctrlrange="-100 100" />
+    <motor name="allegro_left_trq_ctrl11" joint="ffj2" ctrllimited="true" ctrlrange="-100 100" />
+    <motor name="allegro_left_trq_ctrl12" joint="ffj3" ctrllimited="true" ctrlrange="-100 100" />
+    <motor name="allegro_left_trq_ctrl13" joint="thj0" ctrllimited="true" ctrlrange="-100 100" />
+    <motor name="allegro_left_trq_ctrl14" joint="thj1" ctrllimited="true" ctrlrange="-100 100" />
+    <motor name="allegro_left_trq_ctrl15" joint="thj2" ctrllimited="true" ctrlrange="-100 100" />
+    <motor name="allegro_left_trq_ctrl16" joint="thj3" ctrllimited="true" ctrlrange="-100 100" />
+  </actuator>
+  <sensor>
+    <jointpos name="allegro_left_joint1_pos" joint="rfj0" />
+    <jointpos name="allegro_left_joint2_pos" joint="rfj1" />
+    <jointpos name="allegro_left_joint3_pos" joint="rfj2" />
+    <jointpos name="allegro_left_joint4_pos" joint="rfj3" />
+    <jointpos name="allegro_left_joint5_pos" joint="mfj0" />
+    <jointpos name="allegro_left_joint6_pos" joint="mfj1" />
+    <jointpos name="allegro_left_joint7_pos" joint="mfj2" />
+    <jointpos name="allegro_left_joint8_pos" joint="mfj3" />
+    <jointpos name="allegro_left_joint9_pos" joint="ffj0" />
+    <jointpos name="allegro_left_joint10_pos" joint="ffj1" />
+    <jointpos name="allegro_left_joint11_pos" joint="ffj2" />
+    <jointpos name="allegro_left_joint12_pos" joint="ffj3" />
+    <jointpos name="allegro_left_joint13_pos" joint="thj0" />
+    <jointpos name="allegro_left_joint14_pos" joint="thj1" />
+    <jointpos name="allegro_left_joint15_pos" joint="thj2" />
+    <jointpos name="allegro_left_joint16_pos" joint="thj3" />
+    <jointvel name="allegro_left_joint1_vel" joint="rfj0" />
+    <jointvel name="allegro_left_joint2_vel" joint="rfj1" />
+    <jointvel name="allegro_left_joint3_vel" joint="rfj2" />
+    <jointvel name="allegro_left_joint4_vel" joint="rfj3" />
+    <jointvel name="allegro_left_joint5_vel" joint="mfj0" />
+    <jointvel name="allegro_left_joint6_vel" joint="mfj1" />
+    <jointvel name="allegro_left_joint7_vel" joint="mfj2" />
+    <jointvel name="allegro_left_joint8_vel" joint="mfj3" />
+    <jointvel name="allegro_left_joint9_vel" joint="ffj0" />
+    <jointvel name="allegro_left_joint10_vel" joint="ffj1" />
+    <jointvel name="allegro_left_joint11_vel" joint="ffj2" />
+    <jointvel name="allegro_left_joint12_vel" joint="ffj3" />
+    <jointvel name="allegro_left_joint13_vel" joint="thj0" />
+    <jointvel name="allegro_left_joint14_vel" joint="thj1" />
+    <jointvel name="allegro_left_joint15_vel" joint="thj2" />
+    <jointvel name="allegro_left_joint16_vel" joint="thj3" />
+  </sensor>
+</mujoco>

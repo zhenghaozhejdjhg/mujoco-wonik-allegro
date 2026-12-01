@@ -1,0 +1,48 @@
+<?xml version='1.0' encoding='utf-8'?>
+<RobotParameters>
+  <!-- 由 urdf2mjcf 生成：限位/关节类型取自 URDF；速度缺省 120 deg/s、加速度缺省 300 deg/s² -->
+  <!-- PID/LADRC 为通用初值需整定；模板名 = <RobotType>，跨参数文件必须全局唯一 -->
+  <allegro_left>
+    <UpperBound>26.929016, 92.246205, 97.918487, 92.704571, 26.929016, 92.246205, 97.918487, 92.704571, 26.929016, 92.246205, 97.918487, 92.704571, 79.984908, 66.634992, 94.194262, 98.491445</UpperBound>
+    <LowerBound>-26.929016, -11.229973, -9.9694656, -13.006142, -26.929016, -11.229973, -9.9694656, -13.006142, -26.929016, -11.229973, -9.9694656, -13.006142, 15.06879, -6.0160568, -10.828902, -9.2819163</LowerBound>
+    <VelBound>120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120</VelBound>
+    <AccBound>300, 300, 300, 300, 300, 300, 300, 300, 300, 300, 300, 300, 300, 300, 300, 300</AccBound>
+    <JointType>0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0</JointType>
+    <PID>
+      <Joint pospid="80.0, 0.00, 20.0" velpid="150.0, 0.001, 0.0" accpid="0.0, 0.00, 0.0" />
+      <Joint pospid="80.0, 0.00, 20.0" velpid="150.0, 0.001, 0.0" accpid="0.0, 0.00, 0.0" />
+      <Joint pospid="80.0, 0.00, 20.0" velpid="150.0, 0.001, 0.0" accpid="0.0, 0.00, 0.0" />
+      <Joint pospid="80.0, 0.00, 20.0" velpid="150.0, 0.001, 0.0" accpid="0.0, 0.00, 0.0" />
+      <Joint pospid="80.0, 0.00, 20.0" velpid="150.0, 0.001, 0.0" accpid="0.0, 0.00, 0.0" />
+      <Joint pospid="80.0, 0.00, 20.0" velpid="150.0, 0.001, 0.0" accpid="0.0, 0.00, 0.0" />
+      <Joint pospid="80.0, 0.00, 20.0" velpid="150.0, 0.001, 0.0" accpid="0.0, 0.00, 0.0" />
+      <Joint pospid="80.0, 0.00, 20.0" velpid="150.0, 0.001, 0.0" accpid="0.0, 0.00, 0.0" />
+      <Joint pospid="80.0, 0.00, 20.0" velpid="150.0, 0.001, 0.0" accpid="0.0, 0.00, 0.0" />
+      <Joint pospid="80.0, 0.00, 20.0" velpid="150.0, 0.001, 0.0" accpid="0.0, 0.00, 0.0" />
+      <Joint pospid="80.0, 0.00, 20.0" velpid="150.0, 0.001, 0.0" accpid="0.0, 0.00, 0.0" />
+      <Joint pospid="80.0, 0.00, 20.0" velpid="150.0, 0.001, 0.0" accpid="0.0, 0.00, 0.0" />
+      <Joint pospid="80.0, 0.00, 20.0" velpid="150.0, 0.001, 0.0" accpid="0.0, 0.00, 0.0" />
+      <Joint pospid="80.0, 0.00, 20.0" velpid="150.0, 0.001, 0.0" accpid="0.0, 0.00, 0.0" />
+      <Joint pospid="80.0, 0.00, 20.0" velpid="150.0, 0.001, 0.0" accpid="0.0, 0.00, 0.0" />
+      <Joint pospid="80.0, 0.00, 20.0" velpid="150.0, 0.001, 0.0" accpid="0.0, 0.00, 0.0" />
+    </PID>
+    <LADRC>
+      <Joint OmegaO="30.0" OmegaC="8.0" B0="1.0" />
+      <Joint OmegaO="30.0" OmegaC="8.0" B0="1.0" />
+      <Joint OmegaO="30.0" OmegaC="8.0" B0="1.0" />
+      <Joint OmegaO="30.0" OmegaC="8.0" B0="1.0" />
+      <Joint OmegaO="30.0" OmegaC="8.0" B0="1.0" />
+      <Joint OmegaO="30.0" OmegaC="8.0" B0="1.0" />
+      <Joint OmegaO="30.0" OmegaC="8.0" B0="1.0" />
+      <Joint OmegaO="30.0" OmegaC="8.0" B0="1.0" />
+      <Joint OmegaO="30.0" OmegaC="8.0" B0="1.0" />
+      <Joint OmegaO="30.0" OmegaC="8.0" B0="1.0" />
+      <Joint OmegaO="30.0" OmegaC="8.0" B0="1.0" />
+      <Joint OmegaO="30.0" OmegaC="8.0" B0="1.0" />
+      <Joint OmegaO="30.0" OmegaC="8.0" B0="1.0" />
+      <Joint OmegaO="30.0" OmegaC="8.0" B0="1.0" />
+      <Joint OmegaO="30.0" OmegaC="8.0" B0="1.0" />
+      <Joint OmegaO="30.0" OmegaC="8.0" B0="1.0" />
+    </LADRC>
+  </allegro_left>
+</RobotParameters>

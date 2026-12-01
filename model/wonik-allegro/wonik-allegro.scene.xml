@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Scene name="allegro_left">
+  <!-- 由 urdf2mjcf 生成：根节点 <Scene> 由 robot_config.xml 的 <Scene file="..."/> 引用 -->
+  <!-- <Robot name> 必须与 MJCF actuator 前缀一致；HomePositions/TCP/EndEffector 按需调整 -->
+  <ModelPath>./wonik-allegro.xml</ModelPath>
+  <RobotParameters file="./wonik-allegro.params.xml" />
+  <URDF>./wonik-allegro.urdf</URDF>
+  <Robot name="allegro_left" id="0">
+    <HomePositions>0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15.06879, 0, 0, 0</HomePositions>
+    <JointNumber>16</JointNumber>
+    <RobotType>allegro_left</RobotType>
+    <MotionType>PID</MotionType>
+    <ControlMode>KINEMATIC</ControlMode>
+    <Kinematics>pinocchio</Kinematics>
+    <TCP>
+      <Position>0.0, 0.0, 0.0</Position>
+      <euler>0.0, 0.0, 0.0</euler>
+    </TCP>
+  </Robot>
+</Scene>

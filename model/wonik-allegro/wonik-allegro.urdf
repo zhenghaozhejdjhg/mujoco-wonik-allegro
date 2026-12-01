@@ -1,0 +1,453 @@
+<?xml version="1.0"?>
+<robot name="allegro_left">
+  <material name="black">
+    <color rgba="0.2 0.2 0.2 1"/>
+  </material>
+  <material name="white">
+    <color rgba="0.9 0.9 0.9 1"/>
+  </material>
+  <link name="palm">
+    <visual>
+      <origin xyz="0 0 0" rpy="-1.5707963267948968 0 0"/>
+      <geometry>
+        <mesh filename="meshes/base_link_left.stl"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.0093 0 -0.0475" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.0408 0.113 0.095"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="rf_base">
+    <visual>
+      <geometry>
+        <mesh filename="meshes/link_0.0.stl"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.0082" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.0196 0.0275 0.0164"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="rf_proximal">
+    <visual>
+      <geometry>
+        <mesh filename="meshes/link_1.0.stl"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.027" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.0196 0.0275 0.054"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="rf_medial">
+    <visual>
+      <geometry>
+        <mesh filename="meshes/link_2.0.stl"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.0192" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.0196 0.0275 0.0384"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="rf_distal">
+    <visual>
+      <geometry>
+        <mesh filename="meshes/link_3.0.stl"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.008" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.0196 0.0275 0.016"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="rf_tip">
+    <visual>
+      <origin xyz="0 0 0.0267" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_3.0_tip.stl"/>
+      </geometry>
+      <material name="white"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.019" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.012" length="0.02"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="mf_base">
+    <visual>
+      <geometry>
+        <mesh filename="meshes/link_0.0.stl"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.0082" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.0196 0.0275 0.0164"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="mf_proximal">
+    <visual>
+      <geometry>
+        <mesh filename="meshes/link_1.0.stl"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.027" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.0196 0.0275 0.054"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="mf_medial">
+    <visual>
+      <geometry>
+        <mesh filename="meshes/link_2.0.stl"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.0192" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.0196 0.0275 0.0384"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="mf_distal">
+    <visual>
+      <geometry>
+        <mesh filename="meshes/link_3.0.stl"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.008" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.0196 0.0275 0.016"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="mf_tip">
+    <visual>
+      <origin xyz="0 0 0.0267" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_3.0_tip.stl"/>
+      </geometry>
+      <material name="white"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.019" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.012" length="0.02"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="ff_base">
+    <visual>
+      <geometry>
+        <mesh filename="meshes/link_0.0.stl"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.0082" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.0196 0.0275 0.0164"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="ff_proximal">
+    <visual>
+      <geometry>
+        <mesh filename="meshes/link_1.0.stl"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.027" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.0196 0.0275 0.054"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="ff_medial">
+    <visual>
+      <geometry>
+        <mesh filename="meshes/link_2.0.stl"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.0192" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.0196 0.0275 0.0384"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="ff_distal">
+    <visual>
+      <geometry>
+        <mesh filename="meshes/link_3.0.stl"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.008" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.0196 0.0275 0.016"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="ff_tip">
+    <visual>
+      <origin xyz="0 0 0.0267" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_3.0_tip.stl"/>
+      </geometry>
+      <material name="white"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.019" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.012" length="0.02"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="th_base">
+    <visual>
+      <origin xyz="0 0 0" rpy="3.141592653589793 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_12.0_left.stl"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <origin xyz="-0.0179 0.009 0.0145" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.0358 0.034 0.0455"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="th_proximal">
+    <visual>
+      <geometry>
+        <mesh filename="meshes/link_13.0.stl"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.00885" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.0196 0.0275 0.0177"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="th_medial">
+    <visual>
+      <geometry>
+        <mesh filename="meshes/link_14.0.stl"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.0257" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.0196 0.0275 0.0514"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="th_distal">
+    <visual>
+      <geometry>
+        <mesh filename="meshes/link_15.0.stl"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.0157" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.0196 0.0275 0.0314"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="th_tip">
+    <visual>
+      <origin xyz="0 0 0.0423" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/link_15.0_tip.stl"/>
+      </geometry>
+      <material name="white"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.035" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.012" length="0.016"/>
+      </geometry>
+    </collision>
+  </link>
+  <joint name="rfj0" type="revolute">
+    <origin xyz="0 0.0435 -0.001542" rpy="-0.0872665071755333 0 0"/>
+    <parent link="palm"/>
+    <child link="rf_base"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-0.47" upper="0.47" effort="0" velocity="0"/>
+    <dynamics damping="0.1" friction="0"/>
+  </joint>
+  <joint name="rfj1" type="revolute">
+    <origin xyz="0 0 0.0164" rpy="0 0 0"/>
+    <parent link="rf_base"/>
+    <child link="rf_proximal"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-0.196" upper="1.61" effort="0" velocity="0"/>
+    <dynamics damping="0.1" friction="0"/>
+  </joint>
+  <joint name="rfj2" type="revolute">
+    <origin xyz="0 0 0.054" rpy="0 0 0"/>
+    <parent link="rf_proximal"/>
+    <child link="rf_medial"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-0.174" upper="1.709" effort="0" velocity="0"/>
+    <dynamics damping="0.1" friction="0"/>
+  </joint>
+  <joint name="rfj3" type="revolute">
+    <origin xyz="0 0 0.0384" rpy="0 0 0"/>
+    <parent link="rf_medial"/>
+    <child link="rf_distal"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-0.227" upper="1.618" effort="0" velocity="0"/>
+    <dynamics damping="0.1" friction="0"/>
+  </joint>
+  <joint name="rf_tip_fixed" type="fixed">
+    <parent link="rf_distal"/>
+    <child link="rf_tip"/>
+  </joint>
+  <joint name="mfj0" type="revolute">
+    <origin xyz="0 0 0.0007" rpy="0 0 0"/>
+    <parent link="palm"/>
+    <child link="mf_base"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-0.47" upper="0.47" effort="0" velocity="0"/>
+    <dynamics damping="0.1" friction="0"/>
+  </joint>
+  <joint name="mfj1" type="revolute">
+    <origin xyz="0 0 0.0164" rpy="0 0 0"/>
+    <parent link="mf_base"/>
+    <child link="mf_proximal"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-0.196" upper="1.61" effort="0" velocity="0"/>
+    <dynamics damping="0.1" friction="0"/>
+  </joint>
+  <joint name="mfj2" type="revolute">
+    <origin xyz="0 0 0.054" rpy="0 0 0"/>
+    <parent link="mf_proximal"/>
+    <child link="mf_medial"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-0.174" upper="1.709" effort="0" velocity="0"/>
+    <dynamics damping="0.1" friction="0"/>
+  </joint>
+  <joint name="mfj3" type="revolute">
+    <origin xyz="0 0 0.0384" rpy="0 0 0"/>
+    <parent link="mf_medial"/>
+    <child link="mf_distal"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-0.227" upper="1.618" effort="0" velocity="0"/>
+    <dynamics damping="0.1" friction="0"/>
+  </joint>
+  <joint name="mf_tip_fixed" type="fixed">
+    <parent link="mf_distal"/>
+    <child link="mf_tip"/>
+  </joint>
+  <joint name="ffj0" type="revolute">
+    <origin xyz="0 -0.0435 -0.001542" rpy="0.0872665071755333 0 0"/>
+    <parent link="palm"/>
+    <child link="ff_base"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-0.47" upper="0.47" effort="0" velocity="0"/>
+    <dynamics damping="0.1" friction="0"/>
+  </joint>
+  <joint name="ffj1" type="revolute">
+    <origin xyz="0 0 0.0164" rpy="0 0 0"/>
+    <parent link="ff_base"/>
+    <child link="ff_proximal"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-0.196" upper="1.61" effort="0" velocity="0"/>
+    <dynamics damping="0.1" friction="0"/>
+  </joint>
+  <joint name="ffj2" type="revolute">
+    <origin xyz="0 0 0.054" rpy="0 0 0"/>
+    <parent link="ff_proximal"/>
+    <child link="ff_medial"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-0.174" upper="1.709" effort="0" velocity="0"/>
+    <dynamics damping="0.1" friction="0"/>
+  </joint>
+  <joint name="ffj3" type="revolute">
+    <origin xyz="0 0 0.0384" rpy="0 0 0"/>
+    <parent link="ff_medial"/>
+    <child link="ff_distal"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-0.227" upper="1.618" effort="0" velocity="0"/>
+    <dynamics damping="0.1" friction="0"/>
+  </joint>
+  <joint name="ff_tip_fixed" type="fixed">
+    <parent link="ff_distal"/>
+    <child link="ff_tip"/>
+  </joint>
+  <joint name="thj0" type="revolute">
+    <origin xyz="-0.0182 -0.019333 -0.045987" rpy="3.141592653589793 -1.4835286207612652 -1.5707963267948966"/>
+    <parent link="palm"/>
+    <child link="th_base"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="0.263" upper="1.396" effort="0" velocity="0"/>
+    <dynamics damping="0.1" friction="0"/>
+  </joint>
+  <joint name="thj1" type="revolute">
+    <origin xyz="-0.027 -0.005 0.0399" rpy="0 0 0"/>
+    <parent link="th_base"/>
+    <child link="th_proximal"/>
+    <axis xyz="0 0 -1"/>
+    <limit lower="-0.105" upper="1.163" effort="0" velocity="0"/>
+    <dynamics damping="0.1" friction="0"/>
+  </joint>
+  <joint name="thj2" type="revolute">
+    <origin xyz="0 0 0.0177" rpy="0 0 0"/>
+    <parent link="th_proximal"/>
+    <child link="th_medial"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-0.189" upper="1.644" effort="0" velocity="0"/>
+    <dynamics damping="0.1" friction="0"/>
+  </joint>
+  <joint name="thj3" type="revolute">
+    <origin xyz="0 0 0.0514" rpy="0 0 0"/>
+    <parent link="th_medial"/>
+    <child link="th_distal"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-0.162" upper="1.719" effort="0" velocity="0"/>
+    <dynamics damping="0.1" friction="0"/>
+  </joint>
+  <joint name="th_tip_fixed" type="fixed">
+    <parent link="th_distal"/>
+    <child link="th_tip"/>
+  </joint>
+</robot>

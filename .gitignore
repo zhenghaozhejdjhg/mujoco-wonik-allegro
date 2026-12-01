@@ -1,0 +1,38 @@
+# ---- 构建输出 ----
+build/
+out/
+bin/
+lib/
+*.exe
+*.pdb
+*.ilk
+*.obj
+*.idb
+*.exp
+*.lib
+*.dll
+
+# ---- CMake ----
+CMakeCache.txt
+CMakeFiles/
+CMakeUserPresets.json
+cmake_install.cmake
+CTestTestfile.cmake
+install_manifest.txt
+compile_commands.json
+.vs/
+.vscode/
+.cache/
+
+# ---- IDE / 系统 ----
+*.user
+*.suo
+*.sln
+*.vcxproj
+*.vcxproj.filters
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# ---- 运行时日志 ----
+*.log

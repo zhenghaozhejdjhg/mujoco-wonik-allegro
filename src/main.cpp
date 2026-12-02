@@ -5,7 +5,7 @@
 //
 // 用法：
 //   wonik_allegro_sim [model.xml]
-//   缺省加载 ./model/wonik-allegro/wonik-allegro.xml
+//   缺省加载编译期写入的源模型绝对路径（见 cmake/model_path.h）
 //==============================================================================
 #include <cstdio>
 #include <cstring>
@@ -13,6 +13,8 @@
 
 #include <GLFW/glfw3.h>
 #include <mujoco/mujoco.h>
+
+#include "model_path.h"  // WONIK_DEFAULT_MODEL（CMake 生成）
 
 // ---- MuJoCo 数据结构 -------------------------------------------------------
 static mjModel*   m   = nullptr;
@@ -157,8 +159,10 @@ static void scroll(GLFWwindow* window, double xoffset, double yoffset) {
 
 
 int main(int argc, const char** argv) {
-    // 模型路径：命令行参数 > 缺省路径
-    std::string model_path = "model/wonik-allegro/wonik-allegro.xml";
+    // 模型路径：命令行参数 > 编译期写入的源目录绝对路径
+    // 注意：不要使用构建目录下拷贝的副本——本机企业加密软件会把
+    // 构建期拷贝出的 STL 重新加密，导致 MuJoCo 无法解析。
+    std::string model_path = WONIK_DEFAULT_MODEL;
     if (argc >= 2) {
         model_path = argv[1];
     }

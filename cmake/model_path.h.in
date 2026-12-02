@@ -1,0 +1,8 @@
+// 自动生成，请勿手动修改（由 CMakeLists.txt 的 configure_file 生成）
+//
+// 说明：本机存在企业透明加密软件（E-SafeNet / 亿赛通 Cobra DocGuard），
+// 构建期拷贝出来的模型资源会被重新加密导致 MuJoCo 无法读取，
+// 因此这里直接写入源 model 目录的绝对路径，程序运行时从源目录加载。
+#pragma once
+
+#define WONIK_DEFAULT_MODEL "@CMAKE_SOURCE_DIR@/model/wonik-allegro/wonik-allegro.xml"

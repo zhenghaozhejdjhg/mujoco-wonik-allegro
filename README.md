@@ -87,16 +87,16 @@ cmake --build build --config Release
 ## 运行
 
 ```powershell
-# 方式一：从项目根目录运行（使用相对路径加载模型）
+# 直接运行（默认加载编译期写入的源模型绝对路径）
 build/bin/wonik_allegro_sim.exe
 
-# 方式二：直接进入输出目录运行（model 已拷贝过去）
-cd build/bin
-./wonik_allegro_sim.exe
-
 # 指定其他模型
-./wonik_allegro_sim.exe path/to/other.xml
+build/bin/wonik_allegro_sim.exe path/to/other.xml
 ```
+
+> 程序**不依赖**构建目录下拷贝的 `model/`：默认从源 `model/` 目录
+> （编译期绝对路径）加载。这是为了规避企业透明加密软件对构建期拷贝资源的
+> 二次加密问题，详见下方「已知环境问题」。
 
 ### 操作说明
 
@@ -127,6 +127,22 @@ cd build/bin
 
 ---
 
+## 已知环境问题：企业透明加密
+
+若系统安装了企业透明加密软件（例如 **E-SafeNet / 亿赛通 Cobra DocGuard**），
+会出现以下现象：
+
+- 源目录 `model/` 里的 STL 是**明文**，但 `cmake -E copy_directory` 等
+  「被监控进程」拷贝出来的副本会被**重新加密**；
+- MuJoCo 读取加密后的 STL 会报错：
+  `stl_decoder: number of faces should be between 1 and 200000 ... perhaps this is an ASCII file?`
+
+**本项目已规避**：程序默认直接从**源 `model/` 目录的绝对路径**加载模型
+（编译期由 `cmake/model_path.h.in` 写入），不依赖构建期拷贝。
+如需改为拷贝模型，可用 `-DCOPY_MODEL_TO_OUTPUT=ON`，但加密环境下会失效。
+
+---
+
 ## 上传到 GitHub
 
 ```powershell
@@ -134,8 +150,8 @@ git init
 git add .
 git commit -m "feat: wonik-allegro MuJoCo 精简仿真查看器"
 
-# 在 GitHub 上先创建仓库，然后：
-git remote add origin https://github.com/zhenghaozhejdjhg/wonik-allegro-sim.git
+# 先在 GitHub 网页创建空仓库（标准 git push 不会自动创建），然后：
+git remote add origin https://github.com/zhenghaozhejdjhg/mujoco-wonik-allegro.git
 git branch -M main
 git push -u origin main
 ```
@@ -143,8 +159,8 @@ git push -u origin main
 ## 拉取本项目
 
 ```powershell
-git clone https://github.com/zhenghaozhejdjhg/wonik-allegro-sim.git
-cd wonik-allegro-sim
+git clone https://github.com/zhenghaozhejdjhg/mujoco-wonik-allegro.git
+cd mujoco-wonik-allegro
 cmake -S . -B build -G "Visual Studio 17 2022" -A x64
 cmake --build build --config Release
 ```

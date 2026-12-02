@@ -54,7 +54,17 @@ message(STATUS "GLEW   : ${GLEW_DIR}")
 #-------------------------------------------------------------------------------
 add_executable(wonik_allegro_sim src/main.cpp)
 
+# 生成 model_path.h：把源 model 目录的绝对路径写入程序。
+# 说明：某些环境（企业透明加密）会把构建期拷贝出的资源重新加密，
+# 导致 MuJoCo 无法读取；因此程序默认直接从源目录加载。
+configure_file(
+    "${CMAKE_SOURCE_DIR}/cmake/model_path.h.in"
+    "${CMAKE_BINARY_DIR}/generated/model_path.h"
+    @ONLY
+)
+
 target_include_directories(wonik_allegro_sim PRIVATE
+    "${CMAKE_BINARY_DIR}/generated"
     "${MUJOCO_DIR}/include"
     "${GLFW_DIR}/include"
     "${GLEW_DIR}/include"
@@ -109,10 +119,16 @@ if(WIN32)
     endif()
 endif()
 
-# 拷贝模型目录到输出目录，便于从 build/bin 直接运行
-add_custom_command(TARGET wonik_allegro_sim POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
-            "${CMAKE_SOURCE_DIR}/model"
-            "$<TARGET_FILE_DIR:wonik_allegro_sim>/model"
-    COMMENT "拷贝 model 目录"
-)
+# 拷贝模型目录到输出目录（可选）。
+# 警告：若系统装有企业透明加密软件（如 E-SafeNet/亿赛通），拷贝出的 STL
+# 会被重新加密，MuJoCo 将无法读取。故默认关闭；如确认环境无此问题，
+# 可用 -DCOPY_MODEL_TO_OUTPUT=ON 开启。
+option(COPY_MODEL_TO_OUTPUT "把 model/ 拷贝到输出目录（加密环境请勿开启）" OFF)
+if(COPY_MODEL_TO_OUTPUT)
+    add_custom_command(TARGET wonik_allegro_sim POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+                "${CMAKE_SOURCE_DIR}/model"
+                "$<TARGET_FILE_DIR:wonik_allegro_sim>/model"
+        COMMENT "拷贝 model 目录"
+    )
+endif()

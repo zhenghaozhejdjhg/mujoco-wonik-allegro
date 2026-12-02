@@ -12,6 +12,10 @@
 #include <cstring>
 #include <string>
 
+#if defined(_WIN32)
+#include <windows.h>  // SetConsoleOutputCP / SetConsoleCP（控制台 UTF-8）
+#endif
+
 #include <GLFW/glfw3.h>
 #include <mujoco/mujoco.h>
 
@@ -251,6 +255,14 @@ static void scroll(GLFWwindow* window, double xoffset, double yoffset) {
 
 
 int main(int argc, const char** argv) {
+#if defined(_WIN32)
+    // Windows 控制台默认按 GBK 解码，而本程序输出 UTF-8 中文，
+    // 会把「鼠标」显示成「榧犳爣」这类乱码。这里把控制台输入/输出
+    // 代码页切到 UTF-8（65001），并让标准输出使用 UTF-8。
+    SetConsoleOutputCP(65001);
+    SetConsoleCP(65001);
+#endif
+
     // ---- 解析命令行：-m <模型名> 或 直接给 [model.xml] ----
     int         start = -1;   // 起始模型下标（-1 = 未指定）
     std::string custom_path;  // 命令行直接指定的模型文件

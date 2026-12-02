@@ -25,8 +25,12 @@ CTestTestfile.cmake
 install_manifest.txt
 compile_commands.json
 .vs/
-.vscode/
 .cache/
+
+# ---- VS Code ----
+# 忽略本地个人设置，但保留共享的构建任务配置
+.vscode/*
+!.vscode/tasks.json
 
 # ---- IDE / 系统 ----
 *.user

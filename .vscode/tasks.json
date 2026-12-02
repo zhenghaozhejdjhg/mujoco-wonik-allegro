@@ -1,0 +1,76 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "CMake: 配置",
+            "detail": "运行 cmake 生成构建系统（VS2022 x64）",
+            "type": "shell",
+            "command": "cmake",
+            "args": [
+                "-S", "${workspaceFolder}",
+                "-B", "${workspaceFolder}/build",
+                "-G", "Visual Studio 17 2022",
+                "-A", "x64"
+            ],
+            "problemMatcher": []
+        },
+        {
+            "label": "CMake: 构建 (Release)",
+            "detail": "编译本项目（Ctrl+Shift+B 默认执行）",
+            "type": "shell",
+            "command": "cmake",
+            "args": [
+                "--build", "${workspaceFolder}/build",
+                "--config", "Release"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "dependsOn": "CMake: 配置",
+            "problemMatcher": [
+                "$msCompile"
+            ]
+        },
+        {
+            "label": "CMake: 构建 (Debug)",
+            "detail": "编译本项目（Debug 配置）",
+            "type": "shell",
+            "command": "cmake",
+            "args": [
+                "--build", "${workspaceFolder}/build",
+                "--config", "Debug"
+            ],
+            "dependsOn": "CMake: 配置",
+            "problemMatcher": [
+                "$msCompile"
+            ]
+        },
+        {
+            "label": "运行: wonik-allegro",
+            "detail": "运行查看器（默认第一个模型）",
+            "type": "shell",
+            "command": "${workspaceFolder}/build/bin/wonik_allegro_sim.exe",
+            "dependsOn": "CMake: 构建 (Release)",
+            "problemMatcher": []
+        },
+        {
+            "label": "运行: UR5e",
+            "detail": "运行查看器并加载 UR5e 模型",
+            "type": "shell",
+            "command": "${workspaceFolder}/build/bin/wonik_allegro_sim.exe",
+            "args": [
+                "-m", "universal-robots-ur5e"
+            ],
+            "dependsOn": "CMake: 构建 (Release)",
+            "problemMatcher": []
+        },
+        {
+            "label": "CMake: 清理",
+            "detail": "删除 build 目录",
+            "type": "shell",
+            "command": "Remove-Item -Recurse -Force '${workspaceFolder}/build' -ErrorAction SilentlyContinue",
+            "problemMatcher": []
+        }
+    ]
+}

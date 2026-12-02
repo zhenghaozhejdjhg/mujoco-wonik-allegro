@@ -6,11 +6,15 @@ lib/
 *.exe
 *.pdb
 *.ilk
-*.obj
 *.idb
 *.exp
 *.lib
 *.dll
+
+# MSVC 目标文件（注意：.obj 也是 Wavefront 网格扩展名，
+# 故只忽略构建目录里的，模型网格要保留）
+build/**/*.obj
+!model/**/*.obj
 
 # ---- CMake ----
 CMakeCache.txt

@@ -1,0 +1,278 @@
+<?xml version="1.0"?>
+<robot name="ur5e">
+  <material name="black">
+    <color rgba="0.033 0.033 0.033 1"/>
+  </material>
+  <material name="jointgray">
+    <color rgba="0.278 0.278 0.278 1"/>
+  </material>
+  <material name="linkgray">
+    <color rgba="0.82 0.82 0.82 1"/>
+  </material>
+  <material name="urblue">
+    <color rgba="0.49 0.678 0.8 1"/>
+  </material>
+  <link name="base">
+    <inertial>
+      <mass value="4"/>
+      <inertia ixx="0.00443333156" ixy="0" ixz="0" iyy="0.00443333156" iyz="0" izz="0.0072"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/base_0.obj"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/base_1.obj"/>
+      </geometry>
+      <material name="jointgray"/>
+    </visual>
+  </link>
+  <link name="shoulder_link">
+    <inertial>
+      <mass value="3.7"/>
+      <inertia ixx="0.0102675" ixy="0" ixz="0" iyy="0.0102675" iyz="0" izz="0.00666"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/shoulder_0.obj"/>
+      </geometry>
+      <material name="urblue"/>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/shoulder_1.obj"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/shoulder_2.obj"/>
+      </geometry>
+      <material name="jointgray"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 -0.04" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.06" length="0.12"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="upper_arm_link">
+    <inertial>
+      <origin xyz="0 0 0.2125" rpy="0 0 0"/>
+      <mass value="8.393"/>
+      <inertia ixx="0.133886" ixy="0" ixz="0" iyy="0.133886" iyz="0" izz="0.0151074"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/upperarm_0.obj"/>
+      </geometry>
+      <material name="linkgray"/>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/upperarm_1.obj"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/upperarm_2.obj"/>
+      </geometry>
+      <material name="jointgray"/>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/upperarm_3.obj"/>
+      </geometry>
+      <material name="urblue"/>
+    </visual>
+    <collision>
+      <origin xyz="0 -0.04 0" rpy="1.5707963267948968 0 0"/>
+      <geometry>
+        <cylinder radius="0.06" length="0.12"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="0 0 0.2" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.05" length="0.4"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="forearm_link">
+    <inertial>
+      <origin xyz="0 0 0.196" rpy="0 0 0"/>
+      <mass value="2.275"/>
+      <inertia ixx="0.0311796" ixy="0" ixz="0" iyy="0.0311796" iyz="0" izz="0.004095"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/forearm_0.obj"/>
+      </geometry>
+      <material name="urblue"/>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/forearm_1.obj"/>
+      </geometry>
+      <material name="linkgray"/>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/forearm_2.obj"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/forearm_3.obj"/>
+      </geometry>
+      <material name="jointgray"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0.08 0" rpy="1.5707963267948968 0 0"/>
+      <geometry>
+        <cylinder radius="0.055" length="0.12"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="0 0 0.2" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.038" length="0.38"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="wrist_1_link">
+    <inertial>
+      <origin xyz="0 0.127 0" rpy="0 0 0"/>
+      <mass value="1.219"/>
+      <inertia ixx="0.0025599" ixy="0" ixz="0" iyy="0.0025599" iyz="0" izz="0.0021942"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/wrist1_0.obj"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/wrist1_1.obj"/>
+      </geometry>
+      <material name="urblue"/>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/wrist1_2.obj"/>
+      </geometry>
+      <material name="jointgray"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0.05 0" rpy="1.5707963267948968 0 0"/>
+      <geometry>
+        <cylinder radius="0.04" length="0.14"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="wrist_2_link">
+    <inertial>
+      <origin xyz="0 0 0.1" rpy="0 0 0"/>
+      <mass value="1.219"/>
+      <inertia ixx="0.0025599" ixy="0" ixz="0" iyy="0.0025599" iyz="0" izz="0.0021942"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/wrist2_0.obj"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/wrist2_1.obj"/>
+      </geometry>
+      <material name="urblue"/>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/wrist2_2.obj"/>
+      </geometry>
+      <material name="jointgray"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.04" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.04" length="0.12"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="0 0.02 0.1" rpy="1.5707963267948968 0 0"/>
+      <geometry>
+        <cylinder radius="0.04" length="0.08"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="wrist_3_link">
+    <inertial>
+      <origin xyz="0 0.0771683 0" rpy="0 0 1.5707963267948968"/>
+      <mass value="0.1889"/>
+      <inertia ixx="0.000132134" ixy="0" ixz="0" iyy="0.0000990863" iyz="0" izz="0.0000990863"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/wrist3.obj"/>
+      </geometry>
+      <material name="linkgray"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0.08 0" rpy="1.5707963267948968 0 0"/>
+      <geometry>
+        <cylinder radius="0.04" length="0.04"/>
+      </geometry>
+    </collision>
+  </link>
+  <joint name="shoulder_pan_joint" type="revolute">
+    <origin xyz="0 0 0.163" rpy="0 0 0"/>
+    <parent link="base"/>
+    <child link="shoulder_link"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-6.28319" upper="6.28319" effort="150" velocity="0"/>
+  </joint>
+  <joint name="shoulder_lift_joint" type="revolute">
+    <origin xyz="0 0.138 0" rpy="0 1.5707963267948963 0"/>
+    <parent link="shoulder_link"/>
+    <child link="upper_arm_link"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-6.28319" upper="6.28319" effort="150" velocity="0"/>
+  </joint>
+  <joint name="elbow_joint" type="revolute">
+    <origin xyz="0 -0.131 0.425" rpy="0 0 0"/>
+    <parent link="upper_arm_link"/>
+    <child link="forearm_link"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-3.1415" upper="3.1415" effort="150" velocity="0"/>
+  </joint>
+  <joint name="wrist_1_joint" type="revolute">
+    <origin xyz="0 0 0.392" rpy="0 1.5707963267948963 0"/>
+    <parent link="forearm_link"/>
+    <child link="wrist_1_link"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-6.28319" upper="6.28319" effort="28" velocity="0"/>
+  </joint>
+  <joint name="wrist_2_joint" type="revolute">
+    <origin xyz="0 0.127 0" rpy="0 0 0"/>
+    <parent link="wrist_1_link"/>
+    <child link="wrist_2_link"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-6.28319" upper="6.28319" effort="28" velocity="0"/>
+  </joint>
+  <joint name="wrist_3_joint" type="revolute">
+    <origin xyz="0 0 0.1" rpy="0 0 0"/>
+    <parent link="wrist_2_link"/>
+    <child link="wrist_3_link"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-6.28319" upper="6.28319" effort="28" velocity="0"/>
+  </joint>
+</robot>

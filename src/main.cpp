@@ -1,11 +1,12 @@
 //==============================================================================
-// wonik-allegro-sim
-// 精简 MuJoCo 仿真查看器：加载 wonik-allegro 灵巧手 MJCF 模型并可视化。
+// fangzhen —— 精简 C++ MuJoCo 仿真查看器（多模型）
+// 加载 MJCF 模型并可视化，运行中可切换多个模型。
 // 基于 MuJoCo 4.0.1 官方 basic.cc 示例改写。
 //
 // 用法：
-//   wonik_allegro_sim [model.xml]
-//   缺省加载编译期写入的源模型绝对路径（见 cmake/model_path.h）
+//   wonik_allegro_sim [-m <模型名>] [model.xml]
+//   缺省加载模型注册表中第一个模型（见 cmake/model_path.h）。
+//   运行中可用数字键 1/2/... 或 M 循环切换模型。
 //==============================================================================
 #include <cstdio>
 #include <cstring>
@@ -14,15 +15,19 @@
 #include <GLFW/glfw3.h>
 #include <mujoco/mujoco.h>
 
-#include "model_path.h"  // WONIK_DEFAULT_MODEL（CMake 生成）
+#include "model_path.h"  // fangzhen::kModels（CMake 生成）
+
+using fangzhen::kModels;
+using fangzhen::kModelCount;
 
 // ---- MuJoCo 数据结构 -------------------------------------------------------
-static mjModel*   m   = nullptr;
-static mjData*    d   = nullptr;
-static mjvCamera  cam;
-static mjvOption  opt;
-static mjvScene   scn;
-static mjrContext con;
+static mjModel*    m      = nullptr;
+static mjData*     d      = nullptr;
+static mjvCamera   cam;
+static mjvOption   opt;
+static mjvScene    scn;
+static mjrContext  con;
+static GLFWwindow* window = nullptr;
 
 // ---- 鼠标交互 ---------------------------------------------------------------
 static bool   button_left   = false;
@@ -35,20 +40,92 @@ static double lasty = 0.0;
 static bool   paused    = false;   // 空格：暂停 / 恢复物理仿真
 static int    sel_joint = 0;       // 当前选中关节（模型内关节序号）
 static double qpos_step = 0.05;    // 每按一次方向键调整的弧度
+static int    cur_model = 0;       // 当前模型在注册表中的下标
+
+static const double kFrameTime = 1.0 / 60.0;
+
+
+// 按注册表下标加载模型，替换当前场景；成功返回 true
+static bool load_model(int index) {
+    if (index < 0 || index >= kModelCount) {
+        return false;
+    }
+    const char* path = kModels[index].path;
+
+    // 先加载新模型，成功后再释放旧模型，避免失败时黑屏
+    char error[1000] = "Could not load model";
+    mjModel* new_m = mj_loadXML(path, nullptr, error, 1000);
+    if (!new_m) {
+        std::fprintf(stderr, "加载模型失败 [%s]: %s\n%s\n",
+                     kModels[index].name, path, error);
+        return false;
+    }
+    mjData* new_d = mj_makeData(new_m);
+
+    // 释放旧资源
+    if (m) {
+        mjv_freeScene(&scn);
+        mjr_freeContext(&con);
+        mj_deleteData(d);
+        mj_deleteModel(m);
+    }
+
+    m = new_m;
+    d = new_d;
+    cur_model = index;
+    sel_joint = 0;
+
+    // 重建可视化结构
+    mjv_defaultCamera(&cam);
+    mjv_defaultOption(&opt);
+    mjv_defaultScene(&scn);
+    mjr_defaultContext(&con);
+
+    // 优先使用模型内 fixed_view 相机作为初始视角
+    int fixed_id = mj_name2id(m, mjOBJ_CAMERA, "fixed_view");
+    if (fixed_id >= 0) {
+        cam.type = mjCAMERA_FIXED;
+        cam.fixedcamid = fixed_id;
+    } else {
+        cam.type = mjCAMERA_FREE;
+    }
+
+    mjv_makeScene(m, &scn, 2000);
+    mjr_makeContext(m, &con, mjFONTSCALE_150);
+
+    // 更新窗口标题
+    if (window) {
+        std::string title = "fangzhen - " + std::string(kModels[index].name) +
+                            " - " + std::string(m->names);
+        glfwSetWindowTitle(window, title.c_str());
+    }
+
+    std::printf("已切换模型 [%d/%d] %s\n  路径: %s\n  关节数: %d  执行器: %d\n",
+                index + 1, kModelCount, kModels[index].name, path,
+                static_cast<int>(m->njnt), static_cast<int>(m->nu));
+    return true;
+}
 
 
 static void print_help() {
     std::printf(
         "\n"
-        "  ==================== wonik-allegro-sim ====================\n"
+        "  ====================== fangzhen ======================\n"
         "  鼠标：  左键旋转 | 右键平移 | 中键/滚轮 缩放\n"
         "  键盘：\n"
+        "    1/2/...     切换到对应序号的模型\n"
+        "    M           循环切换模型\n"
         "    SPACE       暂停 / 恢复物理仿真\n"
         "    BACKSPACE   复位仿真\n"
         "    TAB         循环选择关节\n"
         "    LEFT/RIGHT  微调选中关节角度（运动学演示）\n"
         "    ESC         退出\n"
-        "  ============================================================\n\n");
+        "  ======================================================\n\n");
+    std::printf("  可用模型（%d）：\n", kModelCount);
+    for (int i = 0; i < kModelCount; ++i) {
+        std::printf("    [%d] %s\n", i + 1, kModels[i].name);
+    }
+    std::printf("\n");
 }
 
 
@@ -58,9 +135,24 @@ static void keyboard(GLFWwindow* window, int key, int scancode, int act, int mod
         return;
     }
 
+    // 数字键 1-9：切换到对应序号的模型
+    if (key >= GLFW_KEY_1 && key <= GLFW_KEY_9) {
+        int idx = key - GLFW_KEY_1;
+        if (idx < kModelCount) {
+            load_model(idx);
+        } else {
+            std::printf("没有第 %d 个模型（共 %d 个）\n", idx + 1, kModelCount);
+        }
+        return;
+    }
+
     switch (key) {
         case GLFW_KEY_ESCAPE:
             glfwSetWindowShouldClose(window, true);
+            break;
+
+        case GLFW_KEY_M:
+            load_model((cur_model + 1) % kModelCount);
             break;
 
         case GLFW_KEY_BACKSPACE:
@@ -159,52 +251,41 @@ static void scroll(GLFWwindow* window, double xoffset, double yoffset) {
 
 
 int main(int argc, const char** argv) {
-    // 模型路径：命令行参数 > 编译期写入的源目录绝对路径
-    // 注意：不要使用构建目录下拷贝的副本——本机企业加密软件会把
-    // 构建期拷贝出的 STL 重新加密，导致 MuJoCo 无法解析。
-    std::string model_path = WONIK_DEFAULT_MODEL;
-    if (argc >= 2) {
-        model_path = argv[1];
+    // ---- 解析命令行：-m <模型名> 或 直接给 [model.xml] ----
+    int         start = -1;   // 起始模型下标（-1 = 未指定）
+    std::string custom_path;  // 命令行直接指定的模型文件
+    for (int i = 1; i < argc; ++i) {
+        std::string a = argv[i];
+        if (a == "-m" && i + 1 < argc) {
+            std::string name = argv[++i];
+            for (int k = 0; k < kModelCount; ++k) {
+                if (name == kModels[k].name) {
+                    start = k;
+                    break;
+                }
+            }
+            if (start < 0) {
+                std::fprintf(stderr, "未知模型: %s\n可用模型：\n", name.c_str());
+                for (int k = 0; k < kModelCount; ++k) {
+                    std::fprintf(stderr, "  %s\n", kModels[k].name);
+                }
+                return 2;
+            }
+        } else if (!a.empty() && a[0] != '-') {
+            custom_path = a;
+        }
     }
 
-    // 加载并编译模型
-    char error[1000] = "Could not load model";
-    m = mj_loadXML(model_path.c_str(), nullptr, error, 1000);
-    if (!m) {
-        std::fprintf(stderr, "加载模型失败: %s\n%s\n", model_path.c_str(), error);
-        return 1;
-    }
-    d = mj_makeData(m);
-
-    // 初始化 GLFW
+    // 初始化 GLFW（先建窗口，load_model 会据其更新标题）
     if (!glfwInit()) {
         mju_error("GLFW 初始化失败");
     }
-    std::string title = "wonik-allegro-sim - " + std::string(m->names);
-    GLFWwindow* window = glfwCreateWindow(1280, 900, title.c_str(), nullptr, nullptr);
+    window = glfwCreateWindow(1280, 900, "fangzhen", nullptr, nullptr);
     if (!window) {
         mju_error("GLFW 窗口创建失败");
     }
     glfwMakeContextCurrent(window);
     glfwSwapInterval(1);
-
-    // 初始化可视化结构
-    mjv_defaultCamera(&cam);
-    mjv_defaultOption(&opt);
-    mjv_defaultScene(&scn);
-    mjr_defaultContext(&con);
-
-    // 优先使用模型内 fixed_view 相机作为初始视角
-    int fixed_id = mj_name2id(m, mjOBJ_CAMERA, "fixed_view");
-    if (fixed_id >= 0) {
-        cam.type = mjCAMERA_FIXED;
-        cam.fixedcamid = fixed_id;
-    } else {
-        cam.type = mjCAMERA_FREE;
-    }
-
-    mjv_makeScene(m, &scn, 2000);
-    mjr_makeContext(m, &con, mjFONTSCALE_150);
 
     // 注册回调
     glfwSetKeyCallback(window, keyboard);
@@ -213,14 +294,50 @@ int main(int argc, const char** argv) {
     glfwSetScrollCallback(window, scroll);
 
     print_help();
-    std::printf("模型: %s  关节数: %d\n", model_path.c_str(),
-                static_cast<int>(m->njnt));
+
+    // 若命令行直接给了模型文件，则加载它；否则从注册表加载
+    bool ok = false;
+    if (!custom_path.empty()) {
+        char error[1000] = "Could not load model";
+        m = mj_loadXML(custom_path.c_str(), nullptr, error, 1000);
+        if (!m) {
+            std::fprintf(stderr, "加载模型失败: %s\n%s\n", custom_path.c_str(), error);
+            glfwTerminate();
+            return 1;
+        }
+        d = mj_makeData(m);
+        mjv_defaultCamera(&cam);
+        mjv_defaultOption(&opt);
+        mjv_defaultScene(&scn);
+        mjr_defaultContext(&con);
+        int fixed_id = mj_name2id(m, mjOBJ_CAMERA, "fixed_view");
+        if (fixed_id >= 0) {
+            cam.type = mjCAMERA_FIXED;
+            cam.fixedcamid = fixed_id;
+        } else {
+            cam.type = mjCAMERA_FREE;
+        }
+        mjv_makeScene(m, &scn, 2000);
+        mjr_makeContext(m, &con, mjFONTSCALE_150);
+        std::string title = "fangzhen - " + std::string(m->names);
+        glfwSetWindowTitle(window, title.c_str());
+        std::printf("已加载模型: %s  关节数: %d\n", custom_path.c_str(),
+                    static_cast<int>(m->njnt));
+        ok = true;
+    } else {
+        ok = load_model(start >= 0 ? start : 0);
+    }
+
+    if (!ok) {
+        glfwTerminate();
+        return 1;
+    }
 
     // 主循环
     while (!glfwWindowShouldClose(window)) {
         if (!paused) {
             mjtNum simstart = d->time;
-            while (d->time - simstart < 1.0 / 60.0) {
+            while (d->time - simstart < kFrameTime) {
                 mj_step(m, d);
             }
         }

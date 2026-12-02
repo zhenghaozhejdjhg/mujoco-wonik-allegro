@@ -1,0 +1,23 @@
+Universal Robots UR5e
+
+Built by:   Universal Robots
+Licence:    BSD 3-Clause
+Source:     https://github.com/google-deepmind/mujoco_menagerie/tree/main/universal_robots_ur5e
+Collection: MuJoCo Menagerie
+Packaged:   2026-12-02 by urdfbase.com/models/universal-robots-ur5e/
+
+This folder holds the model written as URDF, with mesh paths rewritten to
+meshes/ so they resolve wherever the folder is opened. The original files, with
+the paths their authors wrote, are at the source above.
+
+What did not survive the conversion:
+  - link "shoulder_link": capsule in collision became a cylinder — URDF has no capsule primitive, the rounded caps are lost
+  - link "upper_arm_link": capsule in collision became a cylinder — URDF has no capsule primitive, the rounded caps are lost
+  - link "upper_arm_link": capsule in collision became a cylinder — URDF has no capsule primitive, the rounded caps are lost
+  - link "forearm_link": capsule in collision became a cylinder — URDF has no capsule primitive, the rounded caps are lost
+  - link "forearm_link": capsule in collision became a cylinder — URDF has no capsule primitive, the rounded caps are lost
+  - link "wrist_1_link": capsule in collision became a cylinder — URDF has no capsule primitive, the rounded caps are lost
+  - link "wrist_2_link": capsule in collision became a cylinder — URDF has no capsule primitive, the rounded caps are lost
+  - link "wrist_2_link": capsule in collision became a cylinder — URDF has no capsule primitive, the rounded caps are lost
+
+The robot belongs to the people who built it. Credit the source, not this site.

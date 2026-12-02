@@ -2,7 +2,23 @@
 //
 // 说明：本机存在企业透明加密软件（E-SafeNet / 亿赛通 Cobra DocGuard），
 // 构建期拷贝出来的模型资源会被重新加密导致 MuJoCo 无法读取，
-// 因此这里直接写入源 model 目录的绝对路径，程序运行时从源目录加载。
+// 因此这里直接写入各模型 MJCF 的源目录绝对路径，程序运行时从源目录加载。
+//
+// 模型注册表在 CMakeLists.txt 的 FANGZHEN_MODELS 变量中维护。
 #pragma once
 
-#define WONIK_DEFAULT_MODEL "@CMAKE_SOURCE_DIR@/model/wonik-allegro/wonik-allegro.xml"
+namespace fangzhen {
+
+struct ModelEntry {
+    const char* name;  // 模型名称（用于命令行 -m 选择与界面显示）
+    const char* path;  // MJCF 源文件绝对路径
+};
+
+// 可视化仿真模型注册表
+inline const ModelEntry kModels[] = {
+@FANGZHEN_MODEL_ENTRIES@};
+
+inline constexpr int kModelCount = @FANGZHEN_MODEL_COUNT@;
+
+}  // namespace fangzhen
+

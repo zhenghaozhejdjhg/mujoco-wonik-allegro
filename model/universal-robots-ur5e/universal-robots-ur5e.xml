@@ -1,0 +1,137 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mujoco model="ur5e">
+  <!-- 由 tools/urdf2mjcf.py 从 universal-robots-ur5e.urdf 生成（脚手架，参数按需微调） -->
+  <compiler angle="radian" />
+  <size njmax="600" nconmax="150" nstack="300000" />
+  <option timestep="0.001" gravity="0 0 -9.81" integrator="implicitfast" />
+  <default>
+    <site rgba="0.8 0.6 0.7 0.3" type="ellipsoid" group="3" />
+    <geom contype="0" conaffinity="0" condim="4" margin="1e-3" solref="0.05 0.8" solimp="0.8 0.99 0.01" friction="0.6 0.005 0.0001" />
+    <joint armature="0.01" damping="0.1" />
+    <default class="ur5e">
+      <joint damping="5" />
+    </default>
+  </default>
+  <visual>
+    <rgba contactpoint="1.0 1.0 0.6 0.8" contactforce="0.2 0.98 0.2 0.8" com="0.502 1.0 0 0.5" />
+    <scale contactwidth="0.08" contactheight="0.05" forcewidth="0.03" com="0.1" />
+  </visual>
+  <asset>
+    <mesh name="base_0" file="meshes/base_0.obj" />
+    <mesh name="base_1" file="meshes/base_1.obj" />
+    <mesh name="shoulder_0" file="meshes/shoulder_0.obj" />
+    <mesh name="shoulder_1" file="meshes/shoulder_1.obj" />
+    <mesh name="shoulder_2" file="meshes/shoulder_2.obj" />
+    <mesh name="upperarm_0" file="meshes/upperarm_0.obj" />
+    <mesh name="upperarm_1" file="meshes/upperarm_1.obj" />
+    <mesh name="upperarm_2" file="meshes/upperarm_2.obj" />
+    <mesh name="upperarm_3" file="meshes/upperarm_3.obj" />
+    <mesh name="forearm_0" file="meshes/forearm_0.obj" />
+    <mesh name="forearm_1" file="meshes/forearm_1.obj" />
+    <mesh name="forearm_2" file="meshes/forearm_2.obj" />
+    <mesh name="forearm_3" file="meshes/forearm_3.obj" />
+    <mesh name="wrist1_0" file="meshes/wrist1_0.obj" />
+    <mesh name="wrist1_1" file="meshes/wrist1_1.obj" />
+    <mesh name="wrist1_2" file="meshes/wrist1_2.obj" />
+    <mesh name="wrist2_0" file="meshes/wrist2_0.obj" />
+    <mesh name="wrist2_1" file="meshes/wrist2_1.obj" />
+    <mesh name="wrist2_2" file="meshes/wrist2_2.obj" />
+    <mesh name="wrist3" file="meshes/wrist3.obj" />
+    <texture name="sky_tex" type="skybox" builtin="gradient" rgb1="1 1 1" rgb2="0.3 0.3 0.8" width="100" height="100" />
+    <texture name="floor_tex" type="2d" builtin="checker" rgb1=".2 .3 .4" rgb2=".1 .2 .3" width="100" height="100" />
+    <material name="link_mat" rgba="0.75 0.75 0.78 1" shininess="0.85" specular="0.75" reflectance="0.65" />
+    <material name="floor_mat" texture="floor_tex" texrepeat="10 10" reflectance="0.5" />
+    <material name="base_mat" rgba="0.033 0.033 0.033 1" shininess="0.85" specular="0.75" reflectance="0.65" />
+    <material name="base_mat2" rgba="0.278 0.278 0.278 1" shininess="0.85" specular="0.75" reflectance="0.65" />
+    <material name="shoulder_link_mat" rgba="0.49 0.678 0.8 1" shininess="0.85" specular="0.75" reflectance="0.65" />
+    <material name="upper_arm_link_mat" rgba="0.82 0.82 0.82 1" shininess="0.85" specular="0.75" reflectance="0.65" />
+  </asset>
+  <worldbody>
+    <geom name="ground" type="plane" pos="0 0 0" size="10 10 0.1" contype="1" conaffinity="126" material="floor_mat" />
+    <light directional="true" diffuse="0.8 0.8 0.8" specular="0.3 0.3 0.3" pos="0 0 4" dir="0 0 -1" castshadow="true" />
+    <light mode="targetbodycom" target="wrist_3_link" diffuse="0.5 0.5 0.5" pos="0 4 4" dir="0 -1 -1" />
+    <!-- 固定视角相机：Viewer 中 Options → Camera 选择 -->
+    <camera name="fixed_view" pos="1.5 -1.5 1" mode="targetbody" target="wrist_3_link" fovy="45" />
+    <!-- 机器人链（URDF → MJCF）；固定到世界的基座仅渲染，需要碰撞时自行设置 contype/conaffinity -->
+    <body name="base">
+      <inertial pos="0 0 0" quat="0.5 -0.5 -0.5 -0.5" mass="4" diaginertia="0.0072 0.0044333316 0.0044333316" />
+      <geom type="mesh" mesh="base_0" material="base_mat" />
+      <geom type="mesh" mesh="base_1" material="base_mat2" />
+      <body name="shoulder_link" pos="0 0 0.163">
+        <inertial pos="0 0 0" quat="1 0 0 0" mass="3.7" diaginertia="0.0102675 0.0102675 0.00666" />
+        <joint name="shoulder_pan_joint" class="ur5e" pos="0 0 0" axis="0 0 1" limited="true" range="-6.28319 6.28319" actuatorfrcrange="-150 150" />
+        <geom type="mesh" mesh="shoulder_0" material="shoulder_link_mat" />
+        <geom type="mesh" mesh="shoulder_1" material="base_mat" />
+        <geom type="mesh" mesh="shoulder_2" material="base_mat2" />
+        <geom pos="0 0 -0.04" type="cylinder" size="0.06 0.06" group="3" rgba="0 0 0 0" contype="2" conaffinity="121" />
+        <body name="upper_arm_link" pos="0 0.138 0" quat="0.70710678 0 0.70710678 0">
+          <inertial pos="0 0 0.2125" quat="1 0 0 0" mass="8.393" diaginertia="0.133886 0.133886 0.0151074" />
+          <joint name="shoulder_lift_joint" class="ur5e" pos="0 0 0" axis="0 1 0" limited="true" range="-6.28319 6.28319" actuatorfrcrange="-150 150" />
+          <geom type="mesh" mesh="upperarm_0" material="upper_arm_link_mat" />
+          <geom type="mesh" mesh="upperarm_1" material="base_mat" />
+          <geom type="mesh" mesh="upperarm_2" material="base_mat2" />
+          <geom type="mesh" mesh="upperarm_3" material="shoulder_link_mat" />
+          <geom pos="0 -0.04 0" quat="0.70710678 0.70710678 0 0" type="cylinder" size="0.06 0.06" group="3" rgba="0 0 0 0" contype="4" conaffinity="113" />
+          <geom pos="0 0 0.2" type="cylinder" size="0.05 0.2" group="3" rgba="0 0 0 0" contype="4" conaffinity="113" />
+          <body name="forearm_link" pos="0 -0.131 0.425">
+            <inertial pos="0 0 0.196" quat="1 0 0 0" mass="2.275" diaginertia="0.0311796 0.0311796 0.004095" />
+            <joint name="elbow_joint" class="ur5e" pos="0 0 0" axis="0 1 0" limited="true" range="-3.1415 3.1415" actuatorfrcrange="-150 150" />
+            <geom type="mesh" mesh="forearm_0" material="shoulder_link_mat" />
+            <geom type="mesh" mesh="forearm_1" material="upper_arm_link_mat" />
+            <geom type="mesh" mesh="forearm_2" material="base_mat" />
+            <geom type="mesh" mesh="forearm_3" material="base_mat2" />
+            <geom pos="0 0.08 0" quat="0.70710678 0.70710678 0 0" type="cylinder" size="0.055 0.06" group="3" rgba="0 0 0 0" contype="8" conaffinity="99" />
+            <geom pos="0 0 0.2" type="cylinder" size="0.038 0.19" group="3" rgba="0 0 0 0" contype="8" conaffinity="99" />
+            <body name="wrist_1_link" pos="0 0 0.392" quat="0.70710678 0 0.70710678 0">
+              <inertial pos="0 0.127 0" quat="1 0 0 0" mass="1.219" diaginertia="0.0025599 0.0025599 0.0021942" />
+              <joint name="wrist_1_joint" class="ur5e" pos="0 0 0" axis="0 1 0" limited="true" range="-6.28319 6.28319" actuatorfrcrange="-28 28" />
+              <geom type="mesh" mesh="wrist1_0" material="base_mat" />
+              <geom type="mesh" mesh="wrist1_1" material="shoulder_link_mat" />
+              <geom type="mesh" mesh="wrist1_2" material="base_mat2" />
+              <geom pos="0 0.05 0" quat="0.70710678 0.70710678 0 0" type="cylinder" size="0.04 0.07" group="3" rgba="0 0 0 0" contype="16" conaffinity="71" />
+              <body name="wrist_2_link" pos="0 0.127 0">
+                <inertial pos="0 0 0.1" quat="1 0 0 0" mass="1.219" diaginertia="0.0025599 0.0025599 0.0021942" />
+                <joint name="wrist_2_joint" class="ur5e" pos="0 0 0" axis="0 0 1" limited="true" range="-6.28319 6.28319" actuatorfrcrange="-28 28" />
+                <geom type="mesh" mesh="wrist2_0" material="base_mat" />
+                <geom type="mesh" mesh="wrist2_1" material="shoulder_link_mat" />
+                <geom type="mesh" mesh="wrist2_2" material="base_mat2" />
+                <geom pos="0 0 0.04" type="cylinder" size="0.04 0.06" group="3" rgba="0 0 0 0" contype="32" conaffinity="15" />
+                <geom pos="0 0.02 0.1" quat="0.70710678 0.70710678 0 0" type="cylinder" size="0.04 0.04" group="3" rgba="0 0 0 0" contype="32" conaffinity="15" />
+                <body name="wrist_3_link" pos="0 0 0.1">
+                  <inertial pos="0 0.0771683 0" quat="0 0.70710678 0.70710678 0" mass="0.1889" diaginertia="0.000132134 9.90863e-05 9.90863e-05" />
+                  <joint name="wrist_3_joint" class="ur5e" pos="0 0 0" axis="0 1 0" limited="true" range="-6.28319 6.28319" actuatorfrcrange="-28 28" />
+                  <geom type="mesh" mesh="wrist3" material="upper_arm_link_mat" />
+                  <geom pos="0 0.08 0" quat="0.70710678 0.70710678 0 0" type="cylinder" size="0.04 0.02" group="3" rgba="0 0 0 0" contype="64" conaffinity="31" />
+                  <site name="ur5e_eef_site" pos="0 0 0.05" size="0.02" rgba="0 0 0 0" />
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <!-- 电机名必须是 <Robot name>_trq_ctrl<N>，与 robot_config.xml 一致 -->
+    <motor name="ur5e_trq_ctrl1" joint="shoulder_pan_joint" ctrllimited="true" ctrlrange="-150 150" />
+    <motor name="ur5e_trq_ctrl2" joint="shoulder_lift_joint" ctrllimited="true" ctrlrange="-150 150" />
+    <motor name="ur5e_trq_ctrl3" joint="elbow_joint" ctrllimited="true" ctrlrange="-150 150" />
+    <motor name="ur5e_trq_ctrl4" joint="wrist_1_joint" ctrllimited="true" ctrlrange="-28 28" />
+    <motor name="ur5e_trq_ctrl5" joint="wrist_2_joint" ctrllimited="true" ctrlrange="-28 28" />
+    <motor name="ur5e_trq_ctrl6" joint="wrist_3_joint" ctrllimited="true" ctrlrange="-28 28" />
+  </actuator>
+  <sensor>
+    <jointpos name="ur5e_joint1_pos" joint="shoulder_pan_joint" />
+    <jointpos name="ur5e_joint2_pos" joint="shoulder_lift_joint" />
+    <jointpos name="ur5e_joint3_pos" joint="elbow_joint" />
+    <jointpos name="ur5e_joint4_pos" joint="wrist_1_joint" />
+    <jointpos name="ur5e_joint5_pos" joint="wrist_2_joint" />
+    <jointpos name="ur5e_joint6_pos" joint="wrist_3_joint" />
+    <jointvel name="ur5e_joint1_vel" joint="shoulder_pan_joint" />
+    <jointvel name="ur5e_joint2_vel" joint="shoulder_lift_joint" />
+    <jointvel name="ur5e_joint3_vel" joint="elbow_joint" />
+    <jointvel name="ur5e_joint4_vel" joint="wrist_1_joint" />
+    <jointvel name="ur5e_joint5_vel" joint="wrist_2_joint" />
+    <jointvel name="ur5e_joint6_vel" joint="wrist_3_joint" />
+  </sensor>
+</mujoco>

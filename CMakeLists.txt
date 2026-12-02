@@ -54,7 +54,25 @@ message(STATUS "GLEW   : ${GLEW_DIR}")
 #-------------------------------------------------------------------------------
 add_executable(wonik_allegro_sim src/main.cpp)
 
-# 生成 model_path.h：把源 model 目录的绝对路径写入程序。
+#-------------------------------------------------------------------------------
+# 可视化仿真模型注册表
+#   新增模型步骤：
+#     1) 把模型目录放到 model/<名称>/，其 MJCF 为 model/<名称>/<名称>.xml
+#     2) 在下面的列表加一行 <名称>
+#   程序运行时可用数字键（1、2、…）或 -m <名称> 切换模型。
+#-------------------------------------------------------------------------------
+set(FANGZHEN_MODELS
+    "wonik-allegro"
+    "universal-robots-ur5e"
+)
+list(LENGTH FANGZHEN_MODELS FANGZHEN_MODEL_COUNT)
+set(FANGZHEN_MODEL_ENTRIES "")
+foreach(_model ${FANGZHEN_MODELS})
+    string(APPEND FANGZHEN_MODEL_ENTRIES
+        "    { \"${_model}\", \"${CMAKE_SOURCE_DIR}/model/${_model}/${_model}.xml\" },\n")
+endforeach()
+
+# 生成 model_path.h：把模型注册表（名称 + 源目录绝对路径）写入程序。
 # 说明：某些环境（企业透明加密）会把构建期拷贝出的资源重新加密，
 # 导致 MuJoCo 无法读取；因此程序默认直接从源目录加载。
 configure_file(
@@ -62,6 +80,8 @@ configure_file(
     "${CMAKE_BINARY_DIR}/generated/model_path.h"
     @ONLY
 )
+
+message(STATUS "模型(${FANGZHEN_MODEL_COUNT}) : ${FANGZHEN_MODELS}")
 
 target_include_directories(wonik_allegro_sim PRIVATE
     "${CMAKE_BINARY_DIR}/generated"

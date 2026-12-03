@@ -47,16 +47,27 @@
             ]
         },
         {
-            "label": "运行: wonik-allegro",
-            "detail": "运行查看器（默认第一个模型）",
+            "label": "运行: 默认模型 (UR5e)",
+            "detail": "运行查看器（默认打开模型 1：universal-robots-ur5e）",
             "type": "shell",
             "command": "${workspaceFolder}/build/bin/wonik_allegro_sim.exe",
             "dependsOn": "CMake: 构建 (Release)",
             "problemMatcher": []
         },
         {
+            "label": "运行: wonik-allegro",
+            "detail": "运行查看器并加载 wonik-allegro 模型（模型 2）",
+            "type": "shell",
+            "command": "${workspaceFolder}/build/bin/wonik_allegro_sim.exe",
+            "args": [
+                "-m", "wonik-allegro"
+            ],
+            "dependsOn": "CMake: 构建 (Release)",
+            "problemMatcher": []
+        },
+        {
             "label": "运行: UR5e",
-            "detail": "运行查看器并加载 UR5e 模型",
+            "detail": "运行查看器并加载 UR5e 模型（模型 1）",
             "type": "shell",
             "command": "${workspaceFolder}/build/bin/wonik_allegro_sim.exe",
             "args": [

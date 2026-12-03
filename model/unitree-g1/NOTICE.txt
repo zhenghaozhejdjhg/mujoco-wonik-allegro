@@ -1,0 +1,13 @@
+Unitree G1
+
+Built by:   Unitree
+Licence:    BSD 3-Clause
+Source:     https://github.com/google-deepmind/mujoco_menagerie/tree/main/unitree_g1
+Collection: MuJoCo Menagerie
+Packaged:   2026-12-03 by urdfbase.com/models/unitree-g1/
+
+This folder holds the model written as URDF, with mesh paths rewritten to
+meshes/ so they resolve wherever the folder is opened. The original files, with
+the paths their authors wrote, are at the source above.
+
+The robot belongs to the people who built it. Credit the source, not this site.

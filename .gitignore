@@ -44,3 +44,9 @@ Desktop.ini
 
 # ---- 运行时日志 ----
 *.log
+
+# ---- 运行时生成的 UI 布局 / 构建日志 / 备份 ----
+viewer_layout.ini
+imgui.ini
+build_log.txt
+*.cpp.bak

@@ -50,9 +50,18 @@ message(STATUS "GLFW   : ${GLFW_DIR}")
 message(STATUS "GLEW   : ${GLEW_DIR}")
 
 #-------------------------------------------------------------------------------
+# 第三方：Dear ImGui (docking) + ImPlot（项目内源码依赖）
+#-------------------------------------------------------------------------------
+add_subdirectory(third_party/imgui EXCLUDE_FROM_ALL)
+
+#-------------------------------------------------------------------------------
 # 可执行目标
 #-------------------------------------------------------------------------------
-add_executable(wonik_allegro_sim src/main.cpp)
+add_executable(wonik_allegro_sim
+    src/main.cpp
+    src/viewer.cpp
+    src/theme.cpp
+)
 
 #-------------------------------------------------------------------------------
 # 可视化仿真模型注册表
@@ -60,10 +69,12 @@ add_executable(wonik_allegro_sim src/main.cpp)
 #     1) 把模型目录放到 model/<名称>/，其 MJCF 为 model/<名称>/<名称>.xml
 #     2) 在下面的列表加一行 <名称>
 #   程序运行时可用数字键（1、2、…）或 -m <名称> 切换模型。
+#   列表顺序即模型编号：第 1 个 = 默认打开模型。
 #-------------------------------------------------------------------------------
 set(FANGZHEN_MODELS
-    "wonik-allegro"
     "universal-robots-ur5e"
+    "wonik-allegro"
+    "unitree-g1"
 )
 list(LENGTH FANGZHEN_MODELS FANGZHEN_MODEL_COUNT)
 set(FANGZHEN_MODEL_ENTRIES "")
@@ -85,6 +96,7 @@ message(STATUS "模型(${FANGZHEN_MODEL_COUNT}) : ${FANGZHEN_MODELS}")
 
 target_include_directories(wonik_allegro_sim PRIVATE
     "${CMAKE_BINARY_DIR}/generated"
+    "${CMAKE_SOURCE_DIR}/src"
     "${MUJOCO_DIR}/include"
     "${GLFW_DIR}/include"
     "${GLEW_DIR}/include"
@@ -103,6 +115,7 @@ find_package(Threads REQUIRED)
 target_compile_definitions(wonik_allegro_sim PRIVATE GLEW_STATIC)
 
 target_link_libraries(wonik_allegro_sim PRIVATE
+    imgui::imgui
     mujoco
     glfw3
     glew32s

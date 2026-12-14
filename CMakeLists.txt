@@ -75,6 +75,7 @@ set(FANGZHEN_MODELS
     "universal-robots-ur5e"
     "wonik-allegro"
     "unitree-g1"
+    "leap-hand"
 )
 list(LENGTH FANGZHEN_MODELS FANGZHEN_MODEL_COUNT)
 set(FANGZHEN_MODEL_ENTRIES "")

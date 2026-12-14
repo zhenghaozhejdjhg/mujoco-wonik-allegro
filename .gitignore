@@ -50,3 +50,24 @@ viewer_layout.ini
 imgui.ini
 build_log.txt
 *.cpp.bak
+
+# ---- Python ----
+__pycache__/
+*.pyc
+*.pyo
+
+# ---- RL 运行产物 ----
+# 终端重定向输出、诊断报告、训练日志
+rl/_out_*.txt
+rl/_out_*.json
+rl/*_run.txt
+rl/_search_result.txt
+# 渲染/截图调试图
+rl/_*.png
+rl/_*.ppm
+
+# ---- RL 一次性调试脚本 ----
+# 保留核心：grasp_env.py / ppo.py / train_grasp.py / bc_pretrain.py /
+#           demo_grasp.py / ur5e_leap.py / reach_env.py / train.py / demo.py
+# 其余下划线开头的探索脚本不入库
+rl/_*.py

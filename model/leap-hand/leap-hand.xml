@@ -1,0 +1,254 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mujoco model="leap_rh">
+  <!-- 由 tools/urdf2mjcf.py 从 leap-hand.urdf 生成（脚手架，参数按需微调） -->
+  <compiler angle="radian" />
+  <size njmax="600" nconmax="150" nstack="300000" />
+  <option timestep="0.001" gravity="0 0 -9.81" integrator="implicitfast" />
+  <default>
+    <site rgba="0.8 0.6 0.7 0.3" type="ellipsoid" group="3" />
+    <geom contype="0" conaffinity="0" condim="4" margin="1e-3" solref="0.05 0.8" solimp="0.8 0.99 0.01" friction="0.6 0.005 0.0001" />
+    <joint armature="0.01" damping="0.1" />
+    <default class="leap_rh">
+      <joint damping="5" />
+    </default>
+  </default>
+  <visual>
+    <rgba contactpoint="1.0 1.0 0.6 0.8" contactforce="0.2 0.98 0.2 0.8" com="0.502 1.0 0 0.5" />
+    <scale contactwidth="0.08" contactheight="0.05" forcewidth="0.03" com="0.1" />
+  </visual>
+  <asset>
+    <mesh name="palm_left" file="meshes/palm_left.obj" />
+    <mesh name="base" file="meshes/base.obj" />
+    <mesh name="proximal" file="meshes/proximal.obj" />
+    <mesh name="medial" file="meshes/medial.obj" />
+    <mesh name="distal" file="meshes/distal.obj" />
+    <mesh name="tip" file="meshes/tip.obj" />
+    <mesh name="thumb_mp_left" file="meshes/thumb_mp_left.obj" />
+    <mesh name="thumb_base" file="meshes/thumb_base.obj" />
+    <mesh name="thumb_proximal" file="meshes/thumb_proximal.obj" />
+    <mesh name="thumb_distal" file="meshes/thumb_distal.obj" />
+    <mesh name="thumb_tip" file="meshes/thumb_tip.obj" />
+    <texture name="sky_tex" type="skybox" builtin="gradient" rgb1="1 1 1" rgb2="0.3 0.3 0.8" width="100" height="100" />
+    <texture name="floor_tex" type="2d" builtin="checker" rgb1=".2 .3 .4" rgb2=".1 .2 .3" width="100" height="100" />
+    <material name="link_mat" rgba="0.75 0.75 0.78 1" shininess="0.85" specular="0.75" reflectance="0.65" />
+    <material name="floor_mat" texture="floor_tex" texrepeat="10 10" reflectance="0.5" />
+    <material name="palm_mat" rgba="0.2 0.2 0.2 1" shininess="0.85" specular="0.75" reflectance="0.65" />
+  </asset>
+  <worldbody>
+    <geom name="ground" type="plane" pos="0 0 0.020581" size="10 10 0.1" contype="1" conaffinity="131070" material="floor_mat" />
+    <light directional="true" diffuse="0.8 0.8 0.8" specular="0.3 0.3 0.3" pos="0 0 4" dir="0 0 -1" castshadow="true" />
+    <light mode="targetbodycom" target="th_ds" diffuse="0.5 0.5 0.5" pos="0 4 4" dir="0 -1 -1" />
+    <!-- 固定视角相机：Viewer 中 Options → Camera 选择 -->
+    <camera name="fixed_view" pos="1.5 -1.5 1" mode="targetbody" target="th_ds" fovy="45" />
+    <!-- 机器人链（URDF → MJCF）；固定到世界的基座仅渲染，需要碰撞时自行设置 contype/conaffinity -->
+    <body name="palm">
+      <inertial pos="-0.12546 -0.047739 0.015867" quat="0.57026306 -0.42378604 -0.57705406 -0.40275804" mass="0.235" diaginertia="0.000405067 0.000304529 0.000179484" />
+      <geom pos="-0.0955 -0.117 0.0207" quat="9.3818836e-07 9.3818306e-07 0.70710478 0.70710878" type="mesh" mesh="palm_left" material="palm_mat" />
+      <geom pos="-0.0848 -0.0996 0.0152" type="box" size="0.011 0.013 0.017" group="3" rgba="0 0 0 0" />
+      <geom pos="-0.0848 -0.0546 0.0152" type="box" size="0.011 0.013 0.017" group="3" rgba="0 0 0 0" />
+      <geom pos="-0.0848 -0.0096 0.0152" type="box" size="0.011 0.013 0.017" group="3" rgba="0 0 0 0" />
+      <geom pos="-0.1428 -0.0126 0.0147" quat="0.98901637 0 0 0.14780605" type="box" size="0.029 0.01 0.023" group="3" rgba="0 0 0 0" />
+      <geom pos="-0.1058 -0.0555 0.0232" type="box" size="0.01 0.06 0.015" group="3" rgba="0 0 0 0" />
+      <geom pos="-0.1078 -0.0555 0.0002" quat="0.92395592 0 0.38249897 0" type="box" size="0.005 0.06 0.01" group="3" rgba="0 0 0 0" />
+      <geom pos="-0.1238 -0.0575 0.0147" type="box" size="0.012 0.058 0.023" group="3" rgba="0 0 0 0" />
+      <geom pos="-0.1538 -0.0375 0.0147" type="box" size="0.022 0.026 0.023" group="3" rgba="0 0 0 0" />
+      <geom pos="-0.1738 -0.0815 0.0202" type="box" size="0.002 0.018 0.017" group="3" rgba="0 0 0 0" />
+      <geom pos="-0.1538 -0.0875 0.0362" type="box" size="0.022 0.028 0.002" group="3" rgba="0 0 0 0" />
+      <body name="if_bs" pos="-0.0825 -0.0857 0.0078" quat="0.500003 0.5 0.5 -0.499997">
+        <inertial pos="-0.022516 0.033882 0.016359" quat="0.67795084 -0.38809191 -0.57306686 -0.24771295" mass="0.044" diaginertia="1.74972e-05 1.61504e-05 7.21342e-06" />
+        <joint name="if_mcp" class="leap_rh" pos="0 0 0" axis="0 0 -1" limited="true" range="-0.314 2.23" />
+        <geom pos="0.0084 0.0077 0.01465" type="mesh" mesh="base" material="palm_mat" />
+        <geom pos="0 0.018 0.0147" type="box" size="0.01 0.003 0.017" group="3" rgba="0 0 0 0" contype="2" conaffinity="131065" />
+        <geom pos="-0.027 0.042 0.015" type="box" size="0.014 0.02 0.01" group="3" rgba="0 0 0 0" contype="2" conaffinity="131065" />
+        <geom pos="-0.0262 0.02 0.0146" type="box" size="0.017 0.003 0.01" group="3" rgba="0 0 0 0" contype="2" conaffinity="131065" />
+        <geom pos="-0.0295 0.035 0.029" type="box" size="0.01 0.012 0.004" group="3" rgba="0 0 0 0" contype="2" conaffinity="131065" />
+        <geom pos="0 0.005 0.03" type="box" size="0.007 0.01 0.002" group="3" rgba="0 0 0 0" contype="2" conaffinity="131065" />
+        <geom pos="0 0.005 -0.001" type="box" size="0.007 0.01 0.002" group="3" rgba="0 0 0 0" contype="2" conaffinity="131065" />
+        <body name="if_px" pos="-0.0122 0.0381 0.0145" quat="0.500003 -0.5 -0.499997 0.5">
+          <inertial pos="0.0075 -0.0002 -0.011" quat="0.70710678 0 -0.70710678 0" mass="0.032" diaginertia="4.8853e-06 4.3733e-06 3.0933e-06" />
+          <joint name="if_rot" class="leap_rh" pos="0 0 0" axis="0 0 -1" limited="true" range="-1.047 1.047" />
+          <geom pos="0.0096 0.0002 0.0007" quat="0.500003 -0.5 -0.5 -0.499997" type="mesh" mesh="proximal" material="palm_mat" />
+          <geom pos="0.0075 -0.0002 -0.011" type="box" size="0.017 0.013 0.011" group="3" rgba="0 0 0 0" contype="4" conaffinity="131057" />
+          <body name="if_md" pos="0.015 0.0143 -0.013" quat="0.500003 0.5 -0.5 0.499997">
+            <inertial pos="0.0054215 -0.029148 0.015" quat="0.68722783 0.68722783 0.16648696 0.16648696" mass="0.037" diaginertia="8.28004e-06 8.1598e-06 5.39516e-06" />
+            <joint name="if_pip" class="leap_rh" pos="0 0 0" axis="0 0 -1" limited="true" range="-0.506 1.885" />
+            <geom pos="0.0211 -0.0084 0.0097" quat="2.67949e-08 -1 0 0" type="mesh" mesh="medial" material="palm_mat" />
+            <geom pos="0 -0.02 0.015" type="box" size="0.008 0.003 0.013" group="3" rgba="0 0 0 0" contype="8" conaffinity="131043" />
+            <geom pos="0 -0.016 0.015" type="box" size="0.01 0.002 0.017" group="3" rgba="0 0 0 0" contype="8" conaffinity="131043" />
+            <geom pos="0 -0.0045 0.03" type="box" size="0.007 0.01 0.002" group="3" rgba="0 0 0 0" contype="8" conaffinity="131043" />
+            <geom pos="0 -0.0045 0" type="box" size="0.007 0.01 0.002" group="3" rgba="0 0 0 0" contype="8" conaffinity="131043" />
+            <geom pos="0.0075 -0.035 0.015" type="box" size="0.017 0.011 0.013" group="3" rgba="0 0 0 0" contype="8" conaffinity="131043" />
+            <body name="if_ds" pos="0 -0.0361 0.0002">
+              <inertial pos="-0.0008794 -0.027019 0.014594" quat="0.70290459 0.71064259 -0.021293688 -0.021420288" mass="0.016" diaginertia="3.71863e-06 3.02396e-06 1.6518e-06" />
+              <joint name="if_dip" class="leap_rh" pos="0 0 0" axis="0 0 -1" limited="true" range="-0.366 2.042" />
+              <geom pos="0.0132 -0.0061 0.0144" quat="2.67949e-08 1 0 0" type="mesh" mesh="distal" material="palm_mat" />
+              <geom pos="0 -0.017 0.015" type="box" size="0.01 0.003 0.015" group="3" rgba="0 0 0 0" contype="16" conaffinity="131047" />
+              <geom pos="0 -0.006 0.03" type="box" size="0.007 0.011 0.002" group="3" rgba="0 0 0 0" contype="16" conaffinity="131047" />
+              <geom pos="0 -0.006 -0.001" type="box" size="0.007 0.011 0.002" group="3" rgba="0 0 0 0" contype="16" conaffinity="131047" />
+              <geom type="mesh" mesh="tip" group="3" rgba="0 0 0 0" contype="16" conaffinity="131047" />
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="mf_bs" pos="-0.0825 -0.0403 0.0078" quat="0.500003 0.5 0.5 -0.499997">
+        <inertial pos="-0.022516 0.033882 0.016359" quat="0.67795084 -0.38809191 -0.57306686 -0.24771295" mass="0.044" diaginertia="1.74972e-05 1.61504e-05 7.21342e-06" />
+        <joint name="mf_mcp" class="leap_rh" pos="0 0 0" axis="0 0 -1" limited="true" range="-0.314 2.23" />
+        <geom pos="0.0084 0.0077 0.01465" type="mesh" mesh="base" material="palm_mat" />
+        <geom pos="0 0.018 0.0147" type="box" size="0.01 0.003 0.017" group="3" rgba="0 0 0 0" contype="32" conaffinity="130975" />
+        <geom pos="-0.027 0.042 0.015" type="box" size="0.014 0.02 0.01" group="3" rgba="0 0 0 0" contype="32" conaffinity="130975" />
+        <geom pos="-0.0262 0.02 0.0146" type="box" size="0.017 0.003 0.01" group="3" rgba="0 0 0 0" contype="32" conaffinity="130975" />
+        <geom pos="-0.0295 0.035 0.029" type="box" size="0.01 0.012 0.004" group="3" rgba="0 0 0 0" contype="32" conaffinity="130975" />
+        <geom pos="0 0.005 0.03" type="box" size="0.007 0.01 0.002" group="3" rgba="0 0 0 0" contype="32" conaffinity="130975" />
+        <geom pos="0 0.005 -0.001" type="box" size="0.007 0.01 0.002" group="3" rgba="0 0 0 0" contype="32" conaffinity="130975" />
+        <body name="mf_px" pos="-0.0122 0.0381 0.0145" quat="0.500003 -0.5 -0.499997 0.5">
+          <inertial pos="0.0075 -0.0002 -0.011" quat="0.70710678 0 -0.70710678 0" mass="0.032" diaginertia="4.8853e-06 4.3733e-06 3.0933e-06" />
+          <joint name="mf_rot" class="leap_rh" pos="0 0 0" axis="0 0 -1" limited="true" range="-1.047 1.047" />
+          <geom pos="0.0096 0.0003 0.0007" quat="0.500003 -0.5 -0.5 -0.499997" type="mesh" mesh="proximal" material="palm_mat" />
+          <geom pos="0.0075 -0.0002 -0.011" type="box" size="0.017 0.013 0.011" group="3" rgba="0 0 0 0" contype="64" conaffinity="130847" />
+          <body name="mf_md" pos="0.015 0.0143 -0.013" quat="0.500003 0.5 -0.5 0.499997">
+            <inertial pos="0.0054215 -0.029148 0.015" quat="0.68722783 0.68722783 0.16648696 0.16648696" mass="0.037" diaginertia="8.28004e-06 8.1598e-06 5.39516e-06" />
+            <joint name="mf_pip" class="leap_rh" pos="0 0 0" axis="0 0 -1" limited="true" range="-0.506 1.885" />
+            <geom pos="0.0211 -0.0084 0.0097" quat="1.32679e-06 -1 0 0" type="mesh" mesh="medial" material="palm_mat" />
+            <geom pos="0 -0.02 0.015" type="box" size="0.008 0.003 0.013" group="3" rgba="0 0 0 0" contype="128" conaffinity="130623" />
+            <geom pos="0 -0.016 0.015" type="box" size="0.01 0.002 0.017" group="3" rgba="0 0 0 0" contype="128" conaffinity="130623" />
+            <geom pos="0 -0.0045 0.03" type="box" size="0.007 0.01 0.002" group="3" rgba="0 0 0 0" contype="128" conaffinity="130623" />
+            <geom pos="0 -0.0045 0" type="box" size="0.007 0.01 0.002" group="3" rgba="0 0 0 0" contype="128" conaffinity="130623" />
+            <geom pos="0.0075 -0.035 0.015" type="box" size="0.017 0.011 0.013" group="3" rgba="0 0 0 0" contype="128" conaffinity="130623" />
+            <body name="mf_ds" pos="0 -0.0361 0.0002">
+              <inertial pos="-0.0008794 -0.027019 0.014594" quat="0.70290459 0.71064259 -0.021293688 -0.021420288" mass="0.016" diaginertia="3.71863e-06 3.02396e-06 1.6518e-06" />
+              <joint name="mf_dip" class="leap_rh" pos="0 0 0" axis="0 0 -1" limited="true" range="-0.366 2.042" />
+              <geom pos="0.0132 -0.0061 0.0145" quat="1.32679e-06 1 0 0" type="mesh" mesh="distal" material="palm_mat" />
+              <geom pos="0 -0.017 0.015" type="box" size="0.01 0.003 0.015" group="3" rgba="0 0 0 0" contype="256" conaffinity="130687" />
+              <geom pos="0 -0.006 0.03" type="box" size="0.007 0.011 0.002" group="3" rgba="0 0 0 0" contype="256" conaffinity="130687" />
+              <geom pos="0 -0.006 -0.001" type="box" size="0.007 0.011 0.002" group="3" rgba="0 0 0 0" contype="256" conaffinity="130687" />
+              <geom type="mesh" mesh="tip" group="3" rgba="0 0 0 0" contype="256" conaffinity="130687" />
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="rf_bs" pos="-0.0825 0.0051 0.0078" quat="0.500003 0.5 0.5 -0.499997">
+        <inertial pos="-0.022516 0.033882 0.016359" quat="0.67795084 -0.38809191 -0.57306686 -0.24771295" mass="0.044" diaginertia="1.74972e-05 1.61504e-05 7.21342e-06" />
+        <joint name="rf_mcp" class="leap_rh" pos="0 0 0" axis="0 0 -1" limited="true" range="-0.314 2.23" />
+        <geom pos="0.0084 0.0077 0.01465" type="mesh" mesh="base" material="palm_mat" />
+        <geom pos="0 0.018 0.0147" type="box" size="0.01 0.003 0.017" group="3" rgba="0 0 0 0" contype="512" conaffinity="129535" />
+        <geom pos="-0.027 0.042 0.015" type="box" size="0.014 0.02 0.01" group="3" rgba="0 0 0 0" contype="512" conaffinity="129535" />
+        <geom pos="-0.0262 0.02 0.0146" type="box" size="0.017 0.003 0.01" group="3" rgba="0 0 0 0" contype="512" conaffinity="129535" />
+        <geom pos="-0.0295 0.035 0.029" type="box" size="0.01 0.012 0.004" group="3" rgba="0 0 0 0" contype="512" conaffinity="129535" />
+        <geom pos="0 0.005 0.03" type="box" size="0.007 0.01 0.002" group="3" rgba="0 0 0 0" contype="512" conaffinity="129535" />
+        <geom pos="0 0.005 -0.001" type="box" size="0.007 0.01 0.002" group="3" rgba="0 0 0 0" contype="512" conaffinity="129535" />
+        <body name="rf_px" pos="-0.0122 0.0381 0.0145" quat="0.500003 -0.5 -0.499997 0.5">
+          <inertial pos="0.0075 -0.0002 -0.011" quat="0.70710678 0 -0.70710678 0" mass="0.032" diaginertia="4.8853e-06 4.3733e-06 3.0933e-06" />
+          <joint name="rf_rot" class="leap_rh" pos="0 0 0" axis="0 0 -1" limited="true" range="-1.047 1.047" />
+          <geom pos="0.0096 0.0003 0.0007" quat="0.500003 -0.5 -0.5 -0.499997" type="mesh" mesh="proximal" material="palm_mat" />
+          <geom pos="0.0075 -0.0002 -0.011" type="box" size="0.017 0.013 0.011" group="3" rgba="0 0 0 0" contype="1024" conaffinity="127487" />
+          <body name="rf_md" pos="0.015 0.0143 -0.013" quat="0.500003 0.5 -0.5 0.499997">
+            <inertial pos="0.0054215 -0.029148 0.015" quat="0.68722783 0.68722783 0.16648696 0.16648696" mass="0.037" diaginertia="8.28004e-06 8.1598e-06 5.39516e-06" />
+            <joint name="rf_pip" class="leap_rh" pos="0 0 0" axis="0 0 -1" limited="true" range="-0.506 1.885" />
+            <geom pos="0.0211 -0.0084 0.0097" quat="1.32679e-06 -1 0 0" type="mesh" mesh="medial" material="palm_mat" />
+            <geom pos="0 -0.02 0.015" type="box" size="0.008 0.003 0.013" group="3" rgba="0 0 0 0" contype="2048" conaffinity="123903" />
+            <geom pos="0 -0.016 0.015" type="box" size="0.01 0.002 0.017" group="3" rgba="0 0 0 0" contype="2048" conaffinity="123903" />
+            <geom pos="0 -0.0045 0.03" type="box" size="0.007 0.01 0.002" group="3" rgba="0 0 0 0" contype="2048" conaffinity="123903" />
+            <geom pos="0 -0.0045 0" type="box" size="0.007 0.01 0.002" group="3" rgba="0 0 0 0" contype="2048" conaffinity="123903" />
+            <geom pos="0.0075 -0.035 0.015" type="box" size="0.017 0.011 0.013" group="3" rgba="0 0 0 0" contype="2048" conaffinity="123903" />
+            <body name="rf_ds" pos="0 -0.03609 0.0002">
+              <inertial pos="-0.0008794 -0.027019 0.014594" quat="0.70290459 0.71064259 -0.021293688 -0.021420288" mass="0.016" diaginertia="3.71863e-06 3.02396e-06 1.6518e-06" />
+              <joint name="rf_dip" class="leap_rh" pos="0 0 0" axis="0 0 -1" limited="true" range="-0.366 2.042" />
+              <geom pos="0.0132 -0.0061 0.0145" quat="1.32679e-06 1 0 0" type="mesh" mesh="distal" material="palm_mat" />
+              <geom pos="0 -0.017 0.015" type="box" size="0.01 0.003 0.015" group="3" rgba="0 0 0 0" contype="4096" conaffinity="124927" />
+              <geom pos="0 -0.006 0.03" type="box" size="0.007 0.011 0.002" group="3" rgba="0 0 0 0" contype="4096" conaffinity="124927" />
+              <geom pos="0 -0.006 -0.001" type="box" size="0.007 0.011 0.002" group="3" rgba="0 0 0 0" contype="4096" conaffinity="124927" />
+              <geom type="mesh" mesh="tip" group="3" rgba="0 0 0 0" contype="4096" conaffinity="124927" />
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="th_mp" pos="-0.1448 -0.09 0.0049" quat="0.70710878 0 0.70710478 0">
+        <inertial pos="-0.0069 0 -0.0109" quat="0.70710678 0 -0.70710678 0" mass="0.032" diaginertia="4.8853e-06 4.3733e-06 3.0933e-06" />
+        <joint name="th_cmc" class="leap_rh" pos="0 0 0" axis="0 0 1" limited="true" range="-0.349 2.094" />
+        <geom pos="0.0439 0.0068 0.02146" quat="0.70710878 0.70710478 0 0" type="mesh" mesh="thumb_mp_left" material="palm_mat" />
+        <geom pos="-0.0069 0 -0.0109" type="box" size="0.017 0.013 0.011" group="3" rgba="0 0 0 0" contype="8192" conaffinity="106495" />
+        <body name="th_bs" pos="0 -0.0143 -0.013" quat="0.500003 -0.5 -0.5 -0.499997">
+          <inertial pos="0 0 -0.0070806" quat="0.70710678 0.70710678 0 0" mass="0.003" diaginertia="6.1932e-07 5.351e-07 2.1516e-07" />
+          <joint name="th_axl" class="leap_rh" pos="0 0 0" axis="0 0 -1" limited="true" range="-0.349 2.094" />
+          <geom pos="0.01196 0 -0.0158" quat="0.70710878 0.70710478 0 0" type="mesh" mesh="thumb_base" material="palm_mat" />
+          <geom pos="0 0 -0.0015" type="box" size="0.009 0.0165 0.002" group="3" rgba="0 0 0 0" contype="16384" conaffinity="73727" />
+          <geom pos="0 -0.015 -0.013" type="box" size="0.007 0.002 0.01" group="3" rgba="0 0 0 0" contype="16384" conaffinity="73727" />
+          <geom pos="0 0.015 -0.013" type="box" size="0.007 0.002 0.01" group="3" rgba="0 0 0 0" contype="16384" conaffinity="73727" />
+          <body name="th_px" pos="0 0.0145 -0.017" quat="0.70710878 -0.70710478 0 0">
+            <inertial pos="-0.0020593 0.015912 -0.013733" quat="0.69851818 0.69738218 -0.10493303 0.12132403" mass="0.038" diaginertia="9.87104e-06 9.32653e-06 4.36203e-06" />
+            <joint name="th_mcp" class="leap_rh" pos="0 0 0" axis="0 0 -1" limited="true" range="-0.47 2.443" />
+            <geom pos="0.0439 0.0579 -0.0086" type="mesh" mesh="thumb_proximal" material="palm_mat" />
+            <geom pos="0 0.0105 -0.014" type="box" size="0.01 0.02 0.012" group="3" rgba="0 0 0 0" contype="32768" conaffinity="16383" />
+            <geom pos="0 0.031 -0.015" type="box" size="0.01 0.002 0.016" group="3" rgba="0 0 0 0" contype="32768" conaffinity="16383" />
+            <geom pos="0 0.042 0.001" type="box" size="0.007 0.01 0.002" group="3" rgba="0 0 0 0" contype="32768" conaffinity="16383" />
+            <geom pos="0 0.042 -0.029" type="box" size="0.007 0.01 0.002" group="3" rgba="0 0 0 0" contype="32768" conaffinity="16383" />
+            <geom pos="-0.0135 0.0175 -0.011656" type="box" size="0.005 0.012 0.009" group="3" rgba="0 0 0 0" contype="32768" conaffinity="16383" />
+            <body name="th_ds" pos="0 0.0466 0.0002" quat="1.32679e-06 0 0 1">
+              <inertial pos="0.00096191 -0.024203 -0.014419" quat="0.31127206 -0.35287007 -0.61490412 -0.63283912" mass="0.049" diaginertia="2.08591e-05 2.0402e-05 4.71335e-06" />
+              <joint name="th_ipl" class="leap_rh" pos="0 0 0" axis="0 0 -1" limited="true" range="-1.34 1.88" />
+              <geom pos="0.0625 0.0784 0.0489" type="mesh" mesh="thumb_distal" material="palm_mat" />
+              <geom pos="0 -0.0085 -0.015" type="box" size="0.01 0.018 0.012" group="3" rgba="0 0 0 0" contype="65536" conaffinity="32767" />
+              <geom pos="0 -0.029 -0.014" type="box" size="0.01 0.002 0.015" group="3" rgba="0 0 0 0" contype="65536" conaffinity="32767" />
+              <geom pos="0.015 -0.0175 -0.0115" type="box" size="0.004 0.012 0.009" group="3" rgba="0 0 0 0" contype="65536" conaffinity="32767" />
+              <geom type="mesh" mesh="thumb_tip" group="3" rgba="0 0 0 0" contype="65536" conaffinity="32767" />
+              <site name="leap_rh_eef_site" pos="0 0 0.05" size="0.02" rgba="0 0 0 0" />
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <!-- 电机名必须是 <Robot name>_trq_ctrl<N>，与 robot_config.xml 一致 -->
+    <motor name="leap_rh_trq_ctrl1" joint="if_mcp" ctrllimited="true" ctrlrange="-100 100" />
+    <motor name="leap_rh_trq_ctrl2" joint="if_rot" ctrllimited="true" ctrlrange="-100 100" />
+    <motor name="leap_rh_trq_ctrl3" joint="if_pip" ctrllimited="true" ctrlrange="-100 100" />
+    <motor name="leap_rh_trq_ctrl4" joint="if_dip" ctrllimited="true" ctrlrange="-100 100" />
+    <motor name="leap_rh_trq_ctrl5" joint="mf_mcp" ctrllimited="true" ctrlrange="-100 100" />
+    <motor name="leap_rh_trq_ctrl6" joint="mf_rot" ctrllimited="true" ctrlrange="-100 100" />
+    <motor name="leap_rh_trq_ctrl7" joint="mf_pip" ctrllimited="true" ctrlrange="-100 100" />
+    <motor name="leap_rh_trq_ctrl8" joint="mf_dip" ctrllimited="true" ctrlrange="-100 100" />
+    <motor name="leap_rh_trq_ctrl9" joint="rf_mcp" ctrllimited="true" ctrlrange="-100 100" />
+    <motor name="leap_rh_trq_ctrl10" joint="rf_rot" ctrllimited="true" ctrlrange="-100 100" />
+    <motor name="leap_rh_trq_ctrl11" joint="rf_pip" ctrllimited="true" ctrlrange="-100 100" />
+    <motor name="leap_rh_trq_ctrl12" joint="rf_dip" ctrllimited="true" ctrlrange="-100 100" />
+    <motor name="leap_rh_trq_ctrl13" joint="th_cmc" ctrllimited="true" ctrlrange="-100 100" />
+    <motor name="leap_rh_trq_ctrl14" joint="th_axl" ctrllimited="true" ctrlrange="-100 100" />
+    <motor name="leap_rh_trq_ctrl15" joint="th_mcp" ctrllimited="true" ctrlrange="-100 100" />
+    <motor name="leap_rh_trq_ctrl16" joint="th_ipl" ctrllimited="true" ctrlrange="-100 100" />
+  </actuator>
+  <sensor>
+    <jointpos name="leap_rh_joint1_pos" joint="if_mcp" />
+    <jointpos name="leap_rh_joint2_pos" joint="if_rot" />
+    <jointpos name="leap_rh_joint3_pos" joint="if_pip" />
+    <jointpos name="leap_rh_joint4_pos" joint="if_dip" />
+    <jointpos name="leap_rh_joint5_pos" joint="mf_mcp" />
+    <jointpos name="leap_rh_joint6_pos" joint="mf_rot" />
+    <jointpos name="leap_rh_joint7_pos" joint="mf_pip" />
+    <jointpos name="leap_rh_joint8_pos" joint="mf_dip" />
+    <jointpos name="leap_rh_joint9_pos" joint="rf_mcp" />
+    <jointpos name="leap_rh_joint10_pos" joint="rf_rot" />
+    <jointpos name="leap_rh_joint11_pos" joint="rf_pip" />
+    <jointpos name="leap_rh_joint12_pos" joint="rf_dip" />
+    <jointpos name="leap_rh_joint13_pos" joint="th_cmc" />
+    <jointpos name="leap_rh_joint14_pos" joint="th_axl" />
+    <jointpos name="leap_rh_joint15_pos" joint="th_mcp" />
+    <jointpos name="leap_rh_joint16_pos" joint="th_ipl" />
+    <jointvel name="leap_rh_joint1_vel" joint="if_mcp" />
+    <jointvel name="leap_rh_joint2_vel" joint="if_rot" />
+    <jointvel name="leap_rh_joint3_vel" joint="if_pip" />
+    <jointvel name="leap_rh_joint4_vel" joint="if_dip" />
+    <jointvel name="leap_rh_joint5_vel" joint="mf_mcp" />
+    <jointvel name="leap_rh_joint6_vel" joint="mf_rot" />
+    <jointvel name="leap_rh_joint7_vel" joint="mf_pip" />
+    <jointvel name="leap_rh_joint8_vel" joint="mf_dip" />
+    <jointvel name="leap_rh_joint9_vel" joint="rf_mcp" />
+    <jointvel name="leap_rh_joint10_vel" joint="rf_rot" />
+    <jointvel name="leap_rh_joint11_vel" joint="rf_pip" />
+    <jointvel name="leap_rh_joint12_vel" joint="rf_dip" />
+    <jointvel name="leap_rh_joint13_vel" joint="th_cmc" />
+    <jointvel name="leap_rh_joint14_vel" joint="th_axl" />
+    <jointvel name="leap_rh_joint15_vel" joint="th_mcp" />
+    <jointvel name="leap_rh_joint16_vel" joint="th_ipl" />
+  </sensor>
+</mujoco>

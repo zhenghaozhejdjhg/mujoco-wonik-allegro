@@ -33,6 +33,17 @@ from place import PlaceController                               # noqa: E402
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_out_demo.txt")
 
 
+class _TeeLog:
+    """同时写入日志文件与终端（PlaceController 只认 append 接口）。"""
+
+    def __init__(self, sink: list):
+        self._sink = sink
+
+    def append(self, s: str) -> None:
+        self._sink.append(s)
+        print(s)
+
+
 def scripted_action(env: GraspEnv, k: int, close_steps: int, lift_steps: int,
                     lift_rad: float, hold_steps: int) -> np.ndarray:
     """三阶段脚本策略：闭合 → 抬升 → 保持。返回 22 维动作。"""
@@ -58,9 +69,11 @@ def scripted_action(env: GraspEnv, k: int, close_steps: int, lift_steps: int,
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--close-steps", type=int, default=100)
+    p.add_argument("--close-steps", type=int, default=8,
+                   help="手指闭合步数。默认 8：球坐在 4cm 球座上，"
+                        "慢速闭合会把球挤下球座（见 grasp_env.hand_speed）")
     p.add_argument("--lift-steps", type=int, default=100)
-    p.add_argument("--lift-rad", type=float, default=-0.21)
+    p.add_argument("--lift-rad", type=float, default=-0.42)
     p.add_argument("--hold-steps", type=int, default=150)
     p.add_argument("--speed", type=float, default=1.0, help="播放倍速")
     p.add_argument("--no-viewer", action="store_true", help="不开窗口")
@@ -139,7 +152,43 @@ def _run(env: GraspEnv, args, log, lines) -> None:
         else:
             t_next = time.perf_counter()
 
-    for k in range(env.horizon):
+    # 放置阶段的限速器：PlaceController 每推进一个**物理步**回调一次，
+    # 所以步长必须用 model.opt.timestep，而不是 RL 步长
+    # (_substeps()*timestep)。旧实现沿用 RL 步长，每物理步都按 20 倍
+    # 时长等待，闭环 IK 的 3000+ 步看起来就像"卡死"数分钟。
+    place_dt = env.model.opt.timestep / max(args.speed, 1e-6)
+    place_stride = 5          # 每 5 个物理步刷新一帧，减少 viewer.sync 开销
+    place_count = 0
+    t_next_place = None
+
+    def place_pace():
+        nonlocal place_count, t_next_place, viewer_alive
+        if args.no_viewer or not viewer_alive:
+            return
+        place_count += 1
+        if place_count % place_stride:
+            return
+        if not env.render():
+            viewer_alive = False
+            log(f"{'':>5} {'':>6} ---- 查看器已关闭，转为全速运行 ----")
+            return
+        if t_next_place is None:
+            t_next_place = time.perf_counter()
+        t_next_place += place_dt * place_stride
+        slp = t_next_place - time.perf_counter()
+        if slp > 0:
+            time.sleep(slp)
+        else:
+            t_next_place = time.perf_counter()
+
+    # 放置演示：脚本策略抬到最高点后立刻进入放置，不再保留 hold 阶段的停顿。
+    # （--no-place 时仍跑满 horizon，方便观察保持；PPO 策略没有固定阶段划分，
+    #   抬升过程一直持续到 horizon 结束，保持原逻辑。）
+    n_grasp_steps = env.horizon
+    if not args.no_place and agent is None:
+        n_grasp_steps = min(env.horizon, args.close_steps + args.lift_steps)
+
+    for k in range(n_grasp_steps):
         if agent is not None:
             act = agent.act(obs, deterministic=True)
         else:
@@ -180,7 +229,7 @@ def _run(env: GraspEnv, args, log, lines) -> None:
         # 只有 truncated（到达 horizon 或球掉落）才退出循环。
         if info["success"] and not reported_done:
             reported_done = True
-            log(f"{'':>5} {'':>6} ---- 已越过成功阈值 lift_z={env.lift_z}，继续演示保持阶段 ----")
+            log(f"{'':>5} {'':>6} ---- 已越过成功阈值 lift_z={env.lift_z} ----")
         if trunc:
             break
 
@@ -201,10 +250,11 @@ def _run(env: GraspEnv, args, log, lines) -> None:
         ctl = PlaceController(env.model, env.data)
         # 让控制器每推进一个物理步就刷新一次画面并按倍速限速，
         # 这样演示里能看到手臂一路挪过去，而不是瞬间跳位。
-        ctl.on_step = render_and_pace
+        ctl.on_step = place_pace
 
         log(f"{'':>5} {'搬运':>6} 闭环 IK 迭代中…")
-        q_goal = ctl.move_ball_to_cell(args.cell, env.data.qpos[: ctl.nu_arm])
+        q_goal = ctl.move_ball_to_cell(args.cell, env.data.qpos[: ctl.nu_arm],
+                                       log=_TeeLog(lines))
         bp = env.data.xpos[ctl.ball_id]
         log(f"{'':>5} {'搬运':>6} 到位 球=({bp[0]:.4f},{bp[1]:.4f},{bp[2]:.4f})")
 
@@ -225,6 +275,12 @@ def _run(env: GraspEnv, args, log, lines) -> None:
                 if not env.render():
                     break          # 窗口被关掉了，提前结束停留
                 time.sleep(1.0 / 60.0)
+
+    # 演示结束后不自动关闭窗口：保持最终画面，等用户手动关闭。
+    if not args.no_viewer and viewer_alive:
+        log("演示结束，窗口保持打开；关闭窗口后程序退出。")
+        while env.render():
+            time.sleep(1.0 / 60.0)
 
     with io.open(OUT, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")

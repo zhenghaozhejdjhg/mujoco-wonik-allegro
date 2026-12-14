@@ -32,14 +32,13 @@ class GraspEnv:
 
     # 已验证的手势（来自 rl/ur5e_leap.py 与决定性对照实验）
     #
-    # ARM_HOME：唯一被物理仿真严格验证过的预抓取姿态（tilt=+15° yaw=90°）。
-    # 验证结果（rl/_strict_grasp.py，2026-12-08 最终版）：
-    #   闭合后接触 13 点 → 抬升 → 保持 400 步后
-    #   dz球 = +0.1497 m（候选A）/ +0.1389 m（候选B），接触 37~38，球距掌心 0.14 m
-    #   → ✅ 稳定抓住
-    # 关键：抬升必须靠 shoulder_lift(j1) **负方向**（实测斜率 dz/dj1 ≈ 0.48 m/rad）。
+    # ARM_HOME：掌背贴法兰、掌板中心在末端关节轴线上；掌面水平、
+    # 手指朝 +x。球垫在 4cm 球座上；掌心按「闭合后」球的手内位置放置，
+    # 闭合漂移 ~1cm，手部最低点 +0.031 m（桌面 +0.020），不穿桌。
+    # 抓取实测：抬升 lift≈+0.085 m。
+    # 关键：抬升必须靠 shoulder_lift(j1) **负方向**（实测斜率 dz/dj1 ≈ 0.44 m/rad）。
     ARM_HOME = np.array(
-        [0.388603, -0.833322, 1.847823, -1.013069, -1.181900, 1.830128],
+        [-0.102078, -1.323460, 2.204811, -2.452148, -1.570796, 3.039514],
         dtype=np.float64,
     )
     HAND_OPEN = np.zeros(16, dtype=np.float64)
@@ -81,7 +80,11 @@ class GraspEnv:
         ctrl_kd: float = 8.0,
         arm_delta_max: float = 0.5,  # 臂偏移上限（rad）。抬升 0.10 m 只需 0.21 rad，
                                      # 0.5 已足够且探索空间更小、更易学。
-        hand_speed: float = 0.02,   # 每 RL 步最多走完手部总行程的比例（0.02 → 50 步闭合）
+        hand_speed: float = 0.20,   # 每 RL 步最多走完手部总行程的比例。
+                                    # ★ 必须快：球放在 4cm 球座上，慢速闭合（0.02，
+                                    #   约 50 步）会把球逐渐「挤」出球座（实测横向
+                                    #   滑 9cm 掉下桌）；快速闭合（0.2，≈5 步）与
+                                    #   放置控制器一致，球稳定被夹住（lift +0.21）。
         horizon: int = 500,
         lift_z: float = 0.04,   # 球心抬离初始高度多少算「抓取成功」（实测可达 0.15）
         reward_scale: float = 0.2,  # 奖励整体缩放。稠密项每步 ~4，乘 0.2 后 ~0.8，
@@ -276,9 +279,9 @@ class GraspEnv:
         q_arm = self.ARM_HOME.copy()
         # 手：从张开起步（小幅扰动不影响）
         q_hand = self.HAND_OPEN + self._rng.uniform(-0.02, 0.02, size=self.nu_hand)
-        # 球：放在桌面上方（球心 = 桌顶 + 半径），位置轻微扰动
+        # 球：放在球座上（球心 = 球座顶 + 半径），位置轻微扰动
         ball_pos = np.array(u.BALL_POS) + self._rng.uniform(-0.004, 0.004, size=3)
-        ball_pos[2] = self.table_top + self.ball_radius
+        ball_pos[2] = self.table_top + u.BALL_STAND_H + self.ball_radius
 
         self.data.qpos[: self.nu_arm] = q_arm
         self.data.qpos[self.nu_arm : self.nu] = q_hand
@@ -338,18 +341,16 @@ class GraspEnv:
         q_target_arm = self.ARM_HOME + a_arm * scale
         # 手：目标关节角 = hand_close * 闭合程度，闭合程度 ∈ [0,1]
         # 对目标做一阶平滑，限制闭合速率。
-        # 关键：速率必须很慢。实测严格验证脚本用 180 步线性 ramp 才能夹住球；
-        # 若 7 步就全闭（每步 0.15），指尖会以极大速度撞上球把球弹飞，
-        # 随后球落地、lift 变负。
+        # ★ 闭合必须快（hand_speed=0.2，约 5 步走完全行程）：球坐在 4cm 球座上，
+        #   慢速闭合会把球逐渐挤下球座（实测 0.02 时球横滑 9cm 掉桌）；
+        #   快速闭合与 place.PlaceController（96 物理步）一致，能稳定夹住。
         close_frac = (a[self.nu_arm :] + 1.0) / 2.0
         hand_desired = self.HAND_CLOSE * close_frac
         # 一阶平滑：hand_speed 表示「每步最多走完总行程的多少比例」。
         #
         # ★ 必须按 HAND_CLOSE 逐分量缩放，不能用绝对步长 0.01。
         #   实测（rl/_out_scripted.txt）：HAND_CLOSE 分量为 1.5~1.8 rad，
-        #   若用绝对步长 0.01，从 0 涨到 1.8 需要 180 个 RL 步，
-        #   而脚本给 100 步 → 只闭合到 1.0 rad（55%），指尖根本碰不到球
-        #   （闭合末接触=0）。改成比例后 hand_speed=0.02 → 50 步走完全行程。
+        #   若用绝对步长 0.01，从 0 涨到 1.8 需要 180 个 RL 步。
         step_max = np.maximum(self.hand_speed * np.abs(self.HAND_CLOSE), 1e-6)
         self._hand_target += np.clip(
             hand_desired - self._hand_target, -step_max, step_max
@@ -484,13 +485,13 @@ class GraspEnv:
     # ------------------------------------------------------------------ #
     # 相机参数（对齐 C++ 查看器 src/viewer.cpp 的观感：mjCAMERA_FREE + 固定斜角）。
     #
-    # 这组值由离屏渲染实测挑出（rl/_viewerprobe5.py）：需要同时看到
-    # 「球池 + 3x3 宫格 + 整条手臂」，distance 太小会被小臂挡住工作区，
-    # 太大则宫格细节糊掉。1.35 m / elevation -30° 是清晰度和覆盖范围的折中。
-    VIEW_LOOKAT = (0.42, 0.28, 0.04)    # 工作区中心（球池与宫格之间）
-    VIEW_DISTANCE = 1.35
-    VIEW_AZIMUTH = 135.0
-    VIEW_ELEVATION = -30.0
+    # 这组值由离屏渲染实测挑出：需要同时看到「球池 + 3x3 宫格 + 整条手臂」，
+    # 同时让抓取时的 LEAP Hand 足够大、能看清手指与球的接触。
+    # 1.15 m / elevation -28° 是清晰度和覆盖范围的折中（旧值 1.35 m 手太小）。
+    VIEW_LOOKAT = (0.42, 0.26, 0.05)    # 工作区中心（球池与宫格之间）
+    VIEW_DISTANCE = 1.15
+    VIEW_AZIMUTH = 90.0
+    VIEW_ELEVATION = -28.0
 
     # 明确保留的 vis flag：mjVIS_STATIC 必须为 1，否则桌面/托盘/宫格
     # 这些 static body 会整体消失（离屏实测：关掉后 23 万像素变化，

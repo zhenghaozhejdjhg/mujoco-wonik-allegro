@@ -67,7 +67,9 @@ def collect_expert(env, episodes, noise=0.0, rng=None):
         ep_obs, ep_act, ep_rew = [], [], []
         n = 0
         for k in range(400):
-            a_expert = scripted_action(env, k, 100, 100, -0.21, 150)
+            # ★ 快速闭合（8 步，与 place.PlaceController 的 96 物理步一致）：
+            #   球在 4cm 球座上，慢速闭合会把球挤下球座（详见 grasp_env.hand_speed）。
+            a_expert = scripted_action(env, k, 8, 100, -0.42, 150)
             ep_obs.append(obs.copy())
             ep_act.append(a_expert.astype(np.float32))
             # 执行时加噪（DAgger 式），收集到的 obs 会偏离专家轨迹

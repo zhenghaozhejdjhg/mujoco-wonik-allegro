@@ -30,9 +30,12 @@ import mujoco
 import ur5e_leap as u
 
 
-# 与训练环境完全一致的姿态（见 grasp_env.GraspEnv）
+# 与训练环境完全一致的姿态（见 grasp_env.GraspEnv）。
+# 掌背贴法兰、掌板中心位于末端关节轴线上；掌面水平、手指朝 +x。
+# 球垫在 4cm 高的球座上；掌心按「闭合后」球在手内的位置来放，
+# 闭合阶段球只滑移 ~1cm（不会被挤下球座），手部最低点 +0.031 m。
 ARM_HOME = np.array(
-    [0.388603, -0.833322, 1.847823, -1.013069, -1.181900, 1.830128],
+    [-0.102078, -1.323460, 2.204811, -2.452148, -1.570796, 3.039514],
     dtype=np.float64,
 )
 HAND_OPEN = np.zeros(16, dtype=np.float64)
@@ -41,10 +44,18 @@ HAND_CLOSE = np.array(
     dtype=np.float64,
 )
 
-# 放置时球心比「格底 + 半径」再高一点。实测 1 cm 余量明显更稳：
-# 释放瞬间球有一小段自由落体，余量太小会让球在格底弹跳后滚出格子
-# （`rl/_out_placefb.txt`：extra=0.004 时 3/6 出界，extra=0.010 时 6/6 进格）。
-RELEASE_EXTRA_Z = 0.010
+# 放置时球心比「格底 + 半径」再高一点。
+# 掌背安装后手部结构紧凑，0.07 时张开手掌也不会碰到宫格壁（手部网格最低
+# +0.048 m，宫格壁顶 +0.030 m），落点误差反而更小（0.4~1.4 cm）。
+RELEASE_EXTRA_Z = 0.070
+
+# 搬运安全高度（球心）。先抬到该高度再水平移动，最后垂直下降，
+# 避免旧版“直线冲向目标”把球和手指压进桌面（实测手最低到 -0.058 m）。
+SAFE_Z = 0.17
+
+# ramp 的关节速度上限（rad/s）。闭环 IK 每次迭代的关节增量不再瞬间完成，
+# 而是按这个速度均匀走完，显著减少机械臂在搬运过程中的甩动。
+MAX_JOINT_SPEED = 0.7
 
 # 闭环迭代参数（增益过大在远伸姿态会震荡，见模块注释）
 FB_ITERS = 16
@@ -98,7 +109,16 @@ class PlaceController:
                 self.on_step()
 
     def ramp(self, qa, qb, steps: int, q_hand) -> None:
-        """把臂关节从 qa 线性插值到 qb（手保持 q_hand）。"""
+        """把臂关节从 qa 线性插值到 qb（手保持 q_hand）。
+
+        按 MAX_JOINT_SPEED 自动拉长插值步数：闭环 IK 偶尔会给出较大的
+        关节跳变，固定 90~130 步会让机械臂突然甩动。
+        """
+        dq = float(np.max(np.abs(np.asarray(qb, dtype=np.float64)
+                                 - np.asarray(qa, dtype=np.float64))))
+        min_steps = int(np.ceil(
+            dq / (MAX_JOINT_SPEED * self.m.opt.timestep)))
+        steps = max(int(steps), min_steps)
         for k in range(int(steps)):
             self.pd_run(qa + (qb - qa) * ((k + 1) / steps), q_hand, 1)
 
@@ -113,42 +133,50 @@ class PlaceController:
     # ------------------------------------------------------------------ #
     def fk_palm(self, q_arm, q_hand=HAND_CLOSE) -> np.ndarray:
         """给定关节角，返回掌心世界坐标（只做 kinematics，不动物理状态）。"""
+        return self.fk_palm_pose(q_arm, q_hand)[0]
+
+    def fk_palm_pose(self, q_arm, q_hand=HAND_CLOSE):
+        """给定关节角，返回掌心世界位置 (3,) 与旋转矩阵 (3,3)。"""
         qs = self.d.qpos.copy()
         self.d.qpos[: self.nu] = np.concatenate([q_arm, q_hand])
         mujoco.mj_kinematics(self.m, self.d)
         p = self.d.xpos[self.palm_id].copy()
+        R = self.d.xmat[self.palm_id].reshape(3, 3).copy()
         self.d.qpos[:] = qs
         mujoco.mj_kinematics(self.m, self.d)
-        return p
+        return p, R
 
-    def ik_palm(self, q0, tgt, iters: int = 150, eps: float = 0.02,
-                lam: float = 2e-3) -> np.ndarray:
-        """3 自由度（j0/j1/j2）阻尼最小二乘 IK，把掌心送到 tgt。
+    def ik_palm(self, q0, tgt, iters: int = 200, eps: float = 0.02,
+                lam: float = 5e-3) -> np.ndarray:
+        """6 关节阻尼最小二乘 IK，把掌心送到 tgt。
 
         ★ 只能用掌心做代理目标，**不能用球**：球的 `xpos` 由 freejoint 的
         qpos 决定，只改臂关节再 `mj_kinematics` 时球不跟臂动，
         Jacobian 会全零（`rl/_out_place.txt` v1 的 bug）。
+
+        法兰安装后新的 ARM_HOME 够不到远排格子，因此 6 个关节全放开；
+        冗余自由度用零空间项把关节拉回 q0，避免手腕乱飘。
         """
         q = q0.copy()
+        lo = self.m.jnt_range[:6, 0].copy()
+        hi = self.m.jnt_range[:6, 1].copy()
+        I6 = np.eye(6)
         for _ in range(iters):
-            err = tgt - self.fk_palm(q)
+            err = np.asarray(tgt, dtype=np.float64) - self.fk_palm(q)
             if np.linalg.norm(err) < 3e-4:
                 break
-            J = np.zeros((3, 3))
-            for k, ji in enumerate([0, 1, 2]):
+            J = np.zeros((3, 6))
+            for k in range(6):
                 qp = q.copy()
-                qp[ji] += eps
+                qp[k] += eps
                 qm = q.copy()
-                qm[ji] -= eps
+                qm[k] -= eps
                 J[:, k] = (self.fk_palm(qp) - self.fk_palm(qm)) / (2 * eps)
-            dq = np.clip(
-                J.T @ np.linalg.inv(J @ J.T + lam * np.eye(3)) @ err,
-                -0.06, 0.06)
-            for k, ji in enumerate([0, 1, 2]):
-                q[ji] += dq[k]
-            q[0] = np.clip(q[0], -3.0, 3.0)
-            q[1] = np.clip(q[1], -2.5, 0.5)
-            q[2] = np.clip(q[2], -2.5, 2.5)
+            Jpinv = J.T @ np.linalg.inv(J @ J.T + lam * np.eye(3))
+            dq = Jpinv @ err
+            # 冗余自由度：零空间里把关节拉回初始位形
+            dq += (I6 - Jpinv @ J) @ (0.1 * (q0 - q))
+            q = np.clip(q + np.clip(dq, -0.06, 0.06), lo, hi)
         return q
 
     # ------------------------------------------------------------------ #
@@ -200,11 +228,18 @@ class PlaceController:
              极敏感，纯解会在 ±10 cm 间震荡。
         """
         q_prev = np.asarray(q_from, dtype=np.float64).copy()
-        palm_tgt = np.asarray(ball_tgt, dtype=np.float64) - (
-            self.d.xpos[self.ball_id] - self.d.xpos[self.palm_id])
+        # 球心相对掌心的偏移记在**掌心局部坐标系**：手腕转动时偏移自动跟着转。
+        # 若用世界坐标固定偏移，DLS 转腕会让球不再位于掌心正下方，
+        # 闭环每轮把目标往外推，球越送越偏（实测远排误差 +0.14~0.27 m）。
+        _, R0 = self.fk_palm_pose(q_prev)
+        off_local = R0.T @ (self.d.xpos[self.ball_id]
+                            - self.d.xpos[self.palm_id])
         best = (1e9, q_prev.copy())
+        corr = np.zeros(3)  # 世界坐标下的累计误差修正（处理球在指间滑移/下垂）
 
         for it in range(iters):
+            _, R_cur = self.fk_palm_pose(q_prev)
+            palm_tgt = np.asarray(ball_tgt, dtype=np.float64) - R_cur @ off_local + corr
             q_ik = self.ik_palm(q_prev, palm_tgt)
             q = 0.6 * q_ik + 0.4 * q_prev
             n = 130 if it == 0 else 90
@@ -223,27 +258,66 @@ class PlaceController:
                     % (it, q[0], q[1], q[2], *bp, e))
             if e < FB_TOL:
                 break
-            palm_tgt = palm_tgt + gain * err
+            corr = corr + gain * err
         return best[1]
 
     def move_ball_to_cell(self, idx: int, q_from, log: list | None = None,
                           extra_z: float = RELEASE_EXTRA_Z) -> np.ndarray:
-        """把球搬到第 idx 个格子（0..8，行优先）的释放高度上。"""
+        """把球搬到第 idx 个格子（0..8，行优先）的释放高度上。
+
+        分三段走，避免旧版直线冲刺把手指扫进桌面/宫格：
+          1. 原地抬到 SAFE_Z；
+          2. 保持 SAFE_Z 水平移到目标格正上方；
+          3. 小增益垂直下降到释放高度。
+        """
         c = u.cell_center(idx)
         tgt = np.array([c[0], c[1], self.ball_rest_z + extra_z])
-        return self.move_ball_to(q_from, tgt, log=log)
+
+        def emit(s):
+            if log is not None:
+                log.append(s)
+
+        q = np.asarray(q_from, dtype=np.float64).copy()
+        b = self.d.xpos[self.ball_id].copy()
+        if b[2] < SAFE_Z - 0.02:
+            emit(f"      [抬升] 原地抬到安全高度 z={SAFE_Z:.3f}")
+            q = self.move_ball_to(q, np.array([b[0], b[1], SAFE_Z]),
+                                  iters=5, gain=0.28, log=log)
+
+        emit(f"      [搬运] 安全高度平移到格 {idx} 上方")
+        q = self.move_ball_to(q, np.array([tgt[0], tgt[1], SAFE_Z]),
+                              iters=7, gain=0.28, log=log)
+
+        emit(f"      [下降] 垂直降到释放高度 z={tgt[2]:.3f}")
+        return self.move_ball_to(q, tgt, iters=10, gain=0.16, log=log)
 
     # ------------------------------------------------------------------ #
     # 释放
     # ------------------------------------------------------------------ #
-    def release(self, q_goal, open_steps: int = 300, away_rad: float = 0.30,
-                away_steps: int = 150, settle_steps: int = 250) -> None:
-        """慢速张手 → 抬起手臂撤离 → 等球落稳。"""
-        self.hand_ramp(q_goal, HAND_CLOSE, HAND_OPEN, open_steps)
-        self.pd_run(q_goal, HAND_OPEN, 120)
-        q_away = np.asarray(q_goal, dtype=np.float64).copy()
+    def release(self, q_goal, open_steps: int = 100, rise_rad: float = 0.32,
+                away_rad: float = 0.30, away_steps: int = 120,
+                settle_steps: int = 250) -> None:
+        """张手与抬肩同步、缓慢松开 → 继续抬臂撤离 → 等球落稳。
+
+        ★ 张手与抬臂**同步**：
+          - 只慢张不抬臂（旧版 300 步）会让球在指间被搓出自旋、滚出格子；
+          - 瞬张（1 步）+ 10 步抬肩虽然稳（9/9），但视觉上「丢球」太快。
+          现在用 100 个物理步（0.2s）线性张手、同比例抬肩 0.32 rad，
+          视觉柔和，实测 9 格全部进格、落点误差 0.4~1.4 cm。
+        """
+        q0 = np.asarray(q_goal, dtype=np.float64)
+        n = max(int(open_steps), 1)
+        for k in range(n):
+            f = (k + 1) / n
+            qk = q0.copy()
+            qk[1] -= rise_rad * f
+            h = HAND_CLOSE * (1.0 - f) + HAND_OPEN * f
+            self.pd_run(qk, h, 1)
+        q_open = np.asarray(q_goal, dtype=np.float64).copy()
+        q_open[1] -= rise_rad
+        q_away = q_open.copy()
         q_away[1] -= away_rad
-        self.ramp(q_goal, q_away, away_steps, HAND_OPEN)
+        self.ramp(q_open, q_away, away_steps, HAND_OPEN)
         self.pd_run(q_away, HAND_OPEN, settle_steps)
 
     def place_to_cell(self, idx: int, q_from=None, log: list | None = None,

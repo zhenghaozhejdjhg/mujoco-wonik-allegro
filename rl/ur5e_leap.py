@@ -5,19 +5,19 @@
   1. 加载 UR5e 为主模型（parent），加载 LEAP Hand 为子模型（child）。
   2. 删除 child 自带的静态元素（地面 / 灯光 / 相机），否则 attach 后它们会
      被当作动态体，编译报错 "plane only allowed in static bodies"。
-  3. 用 `parent.attach(child, prefix="leap_", site=parent.site("ur5e_eef_site"))`
-     把整只手的 palm 挂到 UR5e 末端 site，得到 frame；再调 frame.pos/quat
-     把掌心朝向、手指方向摆对。
+  3. 在 wrist_3_link 末端法兰面（4 个安装孔所在平面）加安装 site，再用
+     `parent.attach(child, prefix="leap_", site=...)` 把整只手的 palm 挂上；
+     调 frame.pos/quat 把掌根贴合法兰、手指沿法兰轴向外。
   4. 在 parent 的 worldbody 里补一个桌面 + 小球 + 箱子。
   5. compile 成 MjModel，用 launch_passive 弹窗渲染验证。
 
 坐标系约定（重要）：
-  - LEAP Hand 原始姿态下：手指（if/mf/rf）大体沿 -y 伸展，拇指在 -x/-y 侧，
-    palm 的掌心平面近似水平（法向 ≈ +z）。
-  - UR5e 末端 site `ur5e_eef_site` 位于 wrist_3_link 内，本地 pos=(0,0,0.05)，
-    即末端沿 +z 再外伸 0.05。
-  - 我们把手掌转到「手指朝下、掌心朝前（+x）」的姿态，这样机械臂从上往下抓球
-    时手指自然包住小球。
+  - LEAP Hand 原始姿态下：手指（if/mf/rf）沿 -y 伸展，拇指在 -x 侧，
+    掌根（安装接口）在 palm 局部 +y 端（网格 y 范围 -0.117~+0.008）。
+  - UR5e 法兰面在 wrist_3 局部 y=0.10（末端外端面），安装 site 的 +z 取
+    法兰外法线（wrist_3 局部 +y）。
+  - 安装姿态 Rx(-90)：掌根 +y 贴法兰，手指 -y 转到 site +z（沿法兰轴向外），
+    整只手像机械臂的延伸；掌心法向垂直于臂轴，由腕关节姿态决定。
 
 运行：
     python rl/ur5e_leap.py                 # 渲染验证（弹窗）
@@ -42,15 +42,23 @@ LEAP_XML = os.path.join(ROOT, "model", "leap-hand", "leap-hand.xml")
 # ------------------------------------------------------------------ #
 # 位姿参数（可调）
 # ------------------------------------------------------------------ #
-# 挂载点：UR5e 末端 site 的本地坐标（相对 wrist_3_link）。
-# 默认 site 已在 wrist_3_link 内 pos=(0,0,0.05)，且 site 的 +z 朝下（世界 -z）。
-# palm body 原点就放在 site 上（offset 为 0），手掌几何通过下面的 quat 摆正。
-PALM_OFFSET = np.array([0.0, 0.0, 0.0], dtype=np.float64)
+# 安装位置：UR5e wrist_3_link 末端的法兰面（4 个安装孔所在平面）。
+# 法兰圆柱在 wrist_3 局部 pos=(0,0.08,0)、半长 0.02，外端面在 y=0.10。
+# 安装 site 的 +z 取法兰外法线（wrist_3 局部 +y）。
+FLANGE_Y = 0.10
+FLANGE_SITE_QUAT = np.array([0.70710678, -0.70710678, 0.0, 0.0])  # Rx(-90°): site z -> +y
+# 掌背（palm 局部 +z，法兰安装面）贴法兰时，掌板中心对准末端关节轴线：
+# palm 网格在自身坐标里整体偏向 -x/-y（原点在手腕根部而不是掌板中心），
+# 这里把偏移补回来，使掌板 AABB 中心落在法兰轴线上（实测 (0.0000, 0.0000)）。
+PALM_OFFSET = np.array([0.124, -0.0544, 0.0377], dtype=np.float64)
 
-# 手掌相对 UR5e 末端 site 坐标系的朝向（四元数 w x y z）。
-# 目标姿态：手指朝下（世界 -z，从上往下抓球），掌心朝前（+x），拇指在远端对握。
-# Ry(90)：把 palm 原始 -y（手指伸展方向）转到世界 -z（朝下），弯曲方向 -z 朝掌心。
-PALM_QUAT = np.array([0.70710678, 0.0, 0.70710678, 0.0], dtype=np.float64)
+# 手掌相对法兰安装 site 的朝向（四元数 w x y z）。
+# LEAP 四颗安装螺钉在**掌背**（palm 局部 +z 面），因此：
+#   掌背 +z 朝法兰内侧（site -z），手指（palm 局部 -y）在法兰平面内向外伸
+#   => Rx(180°)（palm +z -> site -z，palm -y -> site +y）
+# 这样机械臂连杆垂直于掌板、从手掌正上方接入（与参考图一致），
+# 手指方向绕法兰轴（=掌面法线）的 90° 由 wrist_3 姿态决定。
+PALM_QUAT = np.array([0.0, 1.0, 0.0, 0.0], dtype=np.float64)
 
 # 桌面（在 UR5e 前方偏下，方便手够到）
 # y 放到臂工作平面 0.134，让球落在手掌正下方的工作平面内。
@@ -58,10 +66,16 @@ PALM_QUAT = np.array([0.70710678, 0.0, 0.70710678, 0.0], dtype=np.float64)
 TABLE_POS = np.array([0.476, 0.134, 0.0], dtype=np.float64)
 TABLE_SIZE = np.array([0.35, 0.35, 0.02], dtype=np.float64)
 
-# 小球（半径 0.03，球心坐在桌面上方，桌顶 z=0.02）
+# 小球（半径 0.03，球心坐在球座顶面上，桌顶 z=0.02）
 # 注意：半径必须 ≥0.028，否则手指闭合后指尖(贴桌面 z≈0.023)碰不到球，
 # 无法夹住（已验证 0.02 太小抓不住）。
-BALL_POS = np.array([0.476, 0.134, 0.05], dtype=np.float64)
+#
+# ★ 球座：LEAP 四指闭合时要从球底包抄，指尖会低于球心 ~4 cm。
+#   球直接坐在桌面（z=0.05）时指尖必然穿进桌面（实测 4.7 cm）。
+#   把球垫高 3.5 cm（球心 0.085）后，闭合全程手部网格都在桌面之上。
+BALL_STAND_H = 0.040
+BALL_STAND_R = 0.018
+BALL_POS = np.array([0.476, 0.134, 0.093], dtype=np.float64)
 BALL_RADIUS = 0.030
 
 # 碰撞位掩码：UR5e 的 <default><geom contype="0" conaffinity="0"> 会让 add_geom
@@ -152,11 +166,11 @@ TRAY_H = 0.010          # 壁高
 TRAY_RGBA = np.array([0.52, 0.54, 0.57, 1.0])            # 灰
 
 # 3x3 宫格（棕色托盘，9 个放置位）
-GRID_POS = np.array([0.420, 0.330], dtype=np.float64)
+GRID_POS = np.array([0.420, 0.336], dtype=np.float64)
 GRID_N = 3
-GRID_CELL = 0.068     # 单格内边长（球直径 0.06，留 8mm 余量）
-GRID_SEP = 0.005      # 格间隔条厚
-GRID_FRAME = 0.007    # 外框厚
+GRID_CELL = 0.085     # 单格内边长（球直径 0.06，四周各留 12.5mm 余量）
+GRID_SEP = 0.004      # 格间隔条厚
+GRID_FRAME = 0.006    # 外框厚
 GRID_FLOOR = 0.001    # 底板厚（顶面比桌面高 1mm，避免 z-fighting）
 GRID_H = 0.010        # 壁高
 GRID_RGBA = np.array([0.56, 0.42, 0.29, 1.0])            # 棕
@@ -197,11 +211,21 @@ def build_ur5e_leap() -> mujoco.MjSpec:
     # 1) 去掉 child 的静态元素，只保留 palm 手指链 + actuator + sensor
     strip_static(child)
 
-    # 2) 挂到 UR5e 末端 site
-    site = parent.site("ur5e_eef_site")
-    frame = parent.attach(child, prefix="leap_", site=site)
+    # 2) 在腕部法兰面（wrist_3 末端，4 个安装孔所在面）添加安装 site
+    mount_site = None
+    for body in parent.bodies:
+        if body.name == "wrist_3_link":
+            mount_site = body.add_site(
+                name="leap_mount_site",
+                pos=np.array([0.0, FLANGE_Y, 0.0], dtype=np.float64),
+                quat=FLANGE_SITE_QUAT,
+            )
+            break
+    if mount_site is None:
+        raise RuntimeError("wrist_3_link not found in UR5e model")
 
-    # 3) 调整手掌位姿（相对末端 site 的本地坐标）
+    # 3) 把 LEAP Hand 挂到法兰安装 site，手掌背板直接贴合法兰面
+    frame = parent.attach(child, prefix="leap_", site=mount_site)
     frame.pos = PALM_OFFSET
     frame.quat = PALM_QUAT
 
@@ -212,6 +236,17 @@ def build_ur5e_leap() -> mujoco.MjSpec:
         pos=TABLE_POS,
         size=TABLE_SIZE,
         rgba=np.array([0.6, 0.5, 0.4, 1.0], dtype=np.float64),
+        contype=TABLE_BIT,
+        conaffinity=TABLE_BIT | BALL_BIT,
+    )
+
+    # 4b) 球座：把球垫高 3.5cm（只与球碰撞），避免抓取时指尖穿桌面
+    parent.worldbody.add_geom(
+        name="ball_stand",
+        type=mujoco.mjtGeom.mjGEOM_CYLINDER,
+        pos=np.array([BALL_POS[0], BALL_POS[1], TABLE_TOP + BALL_STAND_H / 2]),
+        size=np.array([BALL_STAND_R, BALL_STAND_H / 2, 0.0]),
+        rgba=np.array([0.50, 0.52, 0.55, 1.0], dtype=np.float64),
         contype=TABLE_BIT,
         conaffinity=TABLE_BIT | BALL_BIT,
     )

@@ -8,19 +8,27 @@
 
 ```
 rl/
-├── reach_env.py   # 到达任务环境（MuJoCo + NumPy，Gymnasium 风格）
-├── train.py       # 到达任务训练脚本（rollout 收集 + GAE + 多 epoch 更新）
-├── demo.py        # 到达任务演示脚本
+├── grasp/                      # 任务一：UR5e + LEAP Hand 抓球 + 9 宫格放置
+│   ├── ur5e_leap.py            # UR5e + LEAP Hand 组合模型装配（碰撞位掩码 v2）
+│   ├── grasp_env.py            # 抓取环境（36 维观测 / 22 维动作）
+│   ├── bc_pretrain.py          # 行为克隆预热（脚本专家 → actor + critic）
+│   ├── train_grasp.py          # 抓取训练脚本（BC 预热 + PPO 微调）
+│   ├── demo_grasp.py           # 抓取 + 装箱演示
+│   ├── place.py                # 闭环放置控制器（9 宫格选择性投放）
+│   └── checkpoints/            # ppo_grasp.npz / ppo_grasp_bc.npz / grasp_metrics.json
 │
-├── ur5e_leap.py   # UR5e + LEAP Hand 组合模型装配（碰撞位掩码 v2）
-├── grasp_env.py   # 抓取任务环境（36 维观测 / 22 维动作）
-├── bc_pretrain.py # 行为克隆预热（脚本专家 → actor + critic）
-├── train_grasp.py # 抓取任务训练脚本（BC 预热 + PPO 微调）
-├── demo_grasp.py  # 抓取 + 装箱演示脚本（脚本专家 / PPO 策略）
-├── place.py       # 闭环放置控制器（9 宫格选择性投放）
+├── inhand/                     # 任务二：Shadow Hand 掌内立方体旋转（OpenAI 2018）
+│   ├── inhand_env.py           # 掌内旋转环境（65 维观测 / 20 维 × 11 bins）
+│   ├── train_inhand.py         # 训练脚本（纯 NumPy PPO，yaw → 3D 课程）
+│   ├── demo_inhand.py          # 演示脚本
+│   └── checkpoints/            # ppo_inhand_discrete.npz / ppo_inhand.npz / metrics
 │
-├── ppo.py         # 纯手写 PPO：MLP 前向/反向、对角高斯策略、PPO-Clip、GAE
-├── checkpoints/   # 训练产物（模型权重 + 训练曲线）
+├── reach_env.py                # 到达任务环境（MuJoCo + NumPy，Gymnasium 风格）
+├── train.py                    # 到达任务训练脚本
+├── demo.py                     # 到达任务演示脚本
+│
+├── ppo.py                      # 共享：纯手写 PPO（连续高斯 + 离散 11 bins）
+├── checkpoints/                # 到达任务产物（ppo_reach.npz / metrics.json）
 └── README.md
 ```
 
@@ -104,15 +112,15 @@ python rl/demo.py --random --episodes 5  # 随机目标 5 回合
 
 ```bash
 # 1) 行为克隆预热：用脚本专家轨迹同时预训练 actor 和 critic
-python rl/bc_pretrain.py
+python rl/grasp/bc_pretrain.py
 
 # 2) PPO 微调（从 BC 权重出发，小学习率避免破坏已学策略）
-python rl/train_grasp.py --init rl/checkpoints/ppo_grasp_bc.npz \
+python rl/grasp/train_grasp.py --init rl/grasp/checkpoints/ppo_grasp_bc.npz \
     --total 40000 --lr 1e-4 --horizon 300 --seed 0
 
 # 3) 演示
-python rl/demo_grasp.py --ckpt rl/checkpoints/ppo_grasp.npz --no-viewer
-python rl/demo_grasp.py --ckpt rl/checkpoints/ppo_grasp.npz   # 开可视化
+python rl/grasp/demo_grasp.py --ckpt rl/grasp/checkpoints/ppo_grasp.npz --no-viewer
+python rl/grasp/demo_grasp.py --ckpt rl/grasp/checkpoints/ppo_grasp.npz   # 开可视化
 ```
 
 ### 为什么必须先做行为克隆？
@@ -251,16 +259,16 @@ ball_rest_z    = TABLE_TOP + GRID_FLOOR + BALL_RADIUS   # = 0.051
 
 ```bash
 # 抓球并放进格 4（中心格）
-python rl/demo_grasp.py --cell 4
+python rl/grasp/demo_grasp.py --cell 4
 
 # 放进格 8（最难的对角格）
-python rl/demo_grasp.py --cell 8
+python rl/grasp/demo_grasp.py --cell 8
 
 # 半速播放，便于观察
-python rl/demo_grasp.py --cell 4 --speed 0.5
+python rl/grasp/demo_grasp.py --cell 4 --speed 0.5
 
 # 只抓取不放置
-python rl/demo_grasp.py --no-place
+python rl/grasp/demo_grasp.py --no-place
 ```
 
 演示开始时会先把目标格的高亮边框点亮（`set_grid_highlight(model, idx)`），
@@ -283,7 +291,7 @@ python rl/demo_grasp.py --no-place
    不是碰撞（空手下降到格 4，`ncon=0` 却 `z_err=+0.038~+0.085`）。
 4. 闭环迭代震荡 → 增益过高。
 
-### 闭环算法（`rl/place.py` 的 `move_ball_to`）
+### 闭环算法（`rl/grasp/place.py` 的 `move_ball_to`）
 
 ```python
 q_prev   = q_from.copy()
@@ -376,3 +384,52 @@ r = ctl.place_to_cell(4, q_lift)     # 一站式：搬运 → 释放 → 撤离
 - **对角高斯策略**：`log_std` 是可学习参数，`d logp/d log_std = diff² - 1`。
 - **GAE(λ)**：在 `train.py` 的 `compute_gae` 里倒序递推计算优势。
 - **梯度缩放**：损失是对 **minibatch** 求 mean，故梯度除以 `m`（而非总 batch `n`）。
+
+---
+
+## 新任务：Shadow Hand 掌内立方体旋转（复现 OpenAI 2018）
+
+参考：*Learning Dexterous In-Hand Manipulation*（OpenAI, 2018）。
+
+- **模型**：`model/shadow-hand/`，Shadow Hand E3M5（24 关节 / 20 电机，
+  四指远端两节 J1+J2 用腱耦合），掌心朝上固定，5 cm / 0.1 kg 立方体自由放在掌心。
+  `shadow-hand.xml` 是 urdfbase 的原始导出，`shadow-hand-inhand.xml` 是任务场景
+  （Menagerie 模型 + 掌心朝上安装 + 立方体 + 2 ms 物理步）。
+- **环境**：`rl/inhand/inhand_env.py`
+  - 80 ms 控制周期（40 × 2 ms 物理步）
+  - 动作 20 维，**每维 11 个等宽 bin（论文原版离散动作）**，映射到 [-1,1]
+    后作为相对当前关节角/腱长度的目标增量，EMA 平滑系数 0.3
+  - 观测默认 280 维：4 帧历史 ×（手 qpos/qvel + 立方体位姿/速度 + 目标四元数，65）
+    + 上一步动作（20）；`--history 0` 退回单帧 65 维（兼容旧 checkpoint）
+  - 奖励：`r = d_t − d_{t+1}`；达成（`d < 0.4 rad`）+5；掉落 −20
+  - 回合：掉落 / 8 s 未达成当前目标 / 连续 50 个目标 / 600 步
+- **训练**：`rl/inhand/train_inhand.py`（复用纯 NumPy `ppo.py`）
+  - 默认课程：目标角 yaw 0.8 → 1.57、3D 0.5 → 1.0，容差 0.6 → 0.4（每阶段重新退火），
+    可用 `--angle-start / --angle-ramp-steps / --switch-angle-start / --tol-start / --tol-end / --tol-steps` 调整
+  - 动作平滑：变化惩罚默认 0.005（`--action-penalty`）、中间 bin 初始偏置 0.5（`--mid-bias`）
+  - 熵系数按总步数从 1e-3 线性衰减到 1e-4（`--entropy-start / --entropy-end`）
+  - 阶段切换：`--switch-at` 步后从 yaw 切到 3D，切换时把 yaw 最优模型另存为
+    `checkpoints/ppo_inhand_discrete_yaw.npz`
+- **演示**：`rl/inhand/demo_inhand.py`
+
+```bash
+py rl/inhand/train_inhand.py                                   # 默认离散动作 + yaw 20 万步后切 3D
+py rl/inhand/train_inhand.py --goal-mode 3d --goal-angle 1.0   # 直接训 3D 目标
+py rl/inhand/train_inhand.py --continuous                      # 对照组：连续高斯动作
+py rl/inhand/train_inhand.py --history 0                       # 单帧观测（对照旧 checkpoint）
+py rl/inhand/demo_inhand.py                                    # 加载离散 checkpoint + 可视化
+py rl/inhand/demo_inhand.py --zero-action                      # 零动作基线
+```
+
+与论文的差异（受单机纯 NumPy PPO 限制）：
+
+- 状态输入 + MLP，无视觉；用 4 帧观测历史 + 上一步动作替代 LSTM 的短时记忆；
+  无域随机化、观测噪声、动作延迟
+- 物理步长 2 ms（论文 8 ms；Menagerie 手部位置伺服在 8 ms 下接触会发散）
+- 复位用固定的「包住方块」手型 + 随机立方体朝向（论文用 100 步随机动作初始化）
+- 成功容差用 0.6 → 0.4 的课程退火（论文固定 0.4），目标角也从 0.8 逐步放开
+
+动作分布已按论文改成 **每维 11 个 bin 的离散 categorical**（`ppo.py` 的
+`PPOAgentDiscrete`，各维独立采样、log 概率求和、熵正则逐维计算）；
+`--continuous` 可切回原来的对角高斯策略做对照。两种策略的 checkpoint 分开保存：
+`ppo_inhand_discrete.npz` 和 `ppo_inhand.npz`。

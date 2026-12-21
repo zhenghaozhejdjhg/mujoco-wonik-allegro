@@ -1,0 +1,43 @@
+=== 阶段 1: 采集专家轨迹 (60 条, noise=0.15) ===
+  样本数=23763  obs_dim=36  act_dim=22
+  轨迹长度: mean=396  lift: mean=+0.2069 max=+0.2294
+  成功(lift>0.04)轨迹占比: 98%
+  折扣回报: mean=+96.88  max=+127.43
+
+=== 阶段 2: 行为克隆 actor (250 epoch, lr=0.001) ===
+  epoch   0/250  mse=0.182797
+  epoch  20/250  mse=0.000135
+  epoch  40/250  mse=0.000104
+  epoch  60/250  mse=0.000088
+  epoch  80/250  mse=0.000071
+  epoch 100/250  mse=0.000063
+  epoch 120/250  mse=0.000057
+  epoch 140/250  mse=0.000057
+  epoch 160/250  mse=0.000055
+  epoch 180/250  mse=0.000049
+  epoch 200/250  mse=0.000051
+  epoch 220/250  mse=0.000050
+  epoch 240/250  mse=0.000048
+  epoch 249/250  mse=0.000047
+
+=== 阶段 2b: 预热 critic (150 epoch, lr=0.001) ===
+  ★ critic 必须预热，否则 PPO 微调时 GAE 优势全错，会毁掉 BC 策略
+  epoch   0/150  mse=1.050424
+  epoch  20/150  mse=0.776472
+  epoch  40/150  mse=0.751331
+  epoch  60/150  mse=0.748689
+  epoch  80/150  mse=0.734376
+  epoch 100/150  mse=0.718569
+  epoch 120/150  mse=0.718148
+  epoch 140/150  mse=0.696658
+  epoch 149/150  mse=0.698446
+  critic 尺度还原: mean=+96.88  std=33.24
+
+=== 阶段 3: 设置 log_std=-2.0 (std=0.135) ===
+
+=== 阶段 4: 评估 BC 策略（确定性）===
+  BC 策略: succ=10/10  lift mean=+0.2172 max=+0.2172
+
+已保存 BC 预热模型: D:\12 December\fangzhen\rl\checkpoints\ppo_grasp_bc.npz
+耗时 58.5s
+下一步: python rl/train_grasp.py --init D:\12 December\fangzhen\rl\checkpoints\ppo_grasp_bc.npz

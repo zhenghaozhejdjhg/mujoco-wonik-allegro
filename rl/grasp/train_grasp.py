@@ -2,21 +2,25 @@
 训练 UR5e + LEAP Hand 抓球任务（PPO）。
 
 用法：
-    python rl/train_grasp.py                     # 默认参数训练
-    python rl/train_grasp.py --total 200000 --seed 1
+    python rl/grasp/train_grasp.py                     # 默认参数训练
+    python rl/grasp/train_grasp.py --total 200000 --seed 1
 
 训练完成后保存：
-    rl/checkpoints/ppo_grasp.npz   （模型权重）
-    rl/checkpoints/grasp_metrics.json    （训练曲线）
+    rl/grasp/checkpoints/ppo_grasp.npz        （模型权重）
+    rl/grasp/checkpoints/grasp_metrics.json   （训练曲线）
 """
 from __future__ import annotations
 
 import argparse
 import json
 import os
+import sys
 import time
 
 import numpy as np
+
+# 任务文件在 rl/grasp/，共享的 ppo.py 在上一级 rl/
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from grasp_env import GraspEnv
 from ppo import PPOAgent
@@ -102,7 +106,7 @@ def main():
     parser.add_argument("--epochs", type=int, default=10)
     parser.add_argument("--eval-every", type=int, default=5, help="每 N 轮评估一次")
     parser.add_argument("--init", type=str, default="",
-                        help="从指定 checkpoint 初始化（如 BC 预热结果 rl/checkpoints/ppo_grasp_bc.npz）")
+                        help="从指定 checkpoint 初始化（如 BC 预热结果 rl/grasp/checkpoints/ppo_grasp_bc.npz）")
     args = parser.parse_args()
 
     np.random.seed(args.seed)

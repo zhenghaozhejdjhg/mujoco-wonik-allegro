@@ -20,8 +20,8 @@
 这样 PPO 的起点就在「能抓起来」附近，只需要在局部优化，能稳定收敛。
 
 用法：
-    python rl/bc_pretrain.py
-    python rl/bc_pretrain.py --episodes 80 --epochs 300
+    python rl/grasp/bc_pretrain.py
+    python rl/grasp/bc_pretrain.py --episodes 80 --epochs 300
 """
 from __future__ import annotations
 
@@ -34,7 +34,8 @@ import time
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.dirname(HERE))   # rl/（共享 ppo.py）
+sys.path.insert(0, HERE)                    # rl/grasp/（本地模块）
 
 from grasp_env import GraspEnv  # noqa: E402
 from ppo import PPOAgent  # noqa: E402
@@ -289,7 +290,7 @@ def main():
     log(f"")
     log(f"已保存 BC 预热模型: {args.out}")
     log(f"耗时 {time.time() - t0:.1f}s")
-    log(f"下一步: python rl/train_grasp.py --init {args.out}")
+    log(f"下一步: python rl/grasp/train_grasp.py --init {args.out}")
 
     env.close()
     with io.open(OUT, "w", encoding="utf-8") as f:

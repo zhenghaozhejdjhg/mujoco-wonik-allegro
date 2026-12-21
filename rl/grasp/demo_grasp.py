@@ -8,12 +8,12 @@
 目标格会用绿色边框高亮（`ur5e_leap.set_grid_highlight`）。
 
 用法（必须从仓库根运行）：
-    python rl/demo_grasp.py                     # 抓取 + 放进格 4
-    python rl/demo_grasp.py --cell 8            # 放进格 8（右下）
-    python rl/demo_grasp.py --no-place          # 只抓取，不放置
-    python rl/demo_grasp.py --speed 0.5         # 半速慢放
-    python rl/demo_grasp.py --no-viewer         # 无窗口，只打印数据
-    python rl/demo_grasp.py --ckpt rl/checkpoints/ppo_grasp.npz   # 用 PPO 策略抓取
+    python rl/grasp/demo_grasp.py                     # 抓取 + 放进格 4
+    python rl/grasp/demo_grasp.py --cell 8            # 放进格 8（右下）
+    python rl/grasp/demo_grasp.py --no-place          # 只抓取，不放置
+    python rl/grasp/demo_grasp.py --speed 0.5         # 半速慢放
+    python rl/grasp/demo_grasp.py --no-viewer         # 无窗口，只打印数据
+    python rl/grasp/demo_grasp.py --ckpt rl/grasp/checkpoints/ppo_grasp.npz
 """
 from __future__ import annotations
 
@@ -25,6 +25,7 @@ import time
 
 import numpy as np
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ur5e_leap as u                                          # noqa: E402
 from grasp_env import GraspEnv                                 # noqa: E402

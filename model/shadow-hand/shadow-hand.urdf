@@ -1,0 +1,739 @@
+<?xml version="1.0"?>
+<robot name="right_shadow_hand">
+  <material name="black">
+    <color rgba="0.16355 0.16355 0.16355 1"/>
+  </material>
+  <material name="gray">
+    <color rgba="0.80848 0.80848 0.80848 1"/>
+  </material>
+  <material name="metallic">
+    <color rgba="0.9 0.9 0.9 1"/>
+  </material>
+  <link name="rh_forearm">
+    <inertial>
+      <origin xyz="0 0 0.09" rpy="0 0 0"/>
+      <mass value="3"/>
+      <inertia ixx="0.0138" ixy="0" ixz="0" iyy="0.0138" iyz="0" izz="0.00744"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/forearm_0.obj"/>
+      </geometry>
+      <material name="gray"/>
+    </visual>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/forearm_1.obj"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/forearm_collision.obj"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="0.01 0 0.181" rpy="2.3615933759781793 0 0"/>
+      <geometry>
+        <box size="0.07 0.07 0.07"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="rh_wrist">
+    <inertial>
+      <origin xyz="0 0 0.029" rpy="1.5707963267948966 0 1.5707963267948966"/>
+      <mass value="0.1"/>
+      <inertia ixx="0.000064" ixy="0" ixz="0" iyy="0.0000438" iyz="0" izz="0.000035"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/wrist.obj"/>
+      </geometry>
+      <material name="metallic"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="-1.57079432683914 1.5707923267948964 3.1415906535785254"/>
+      <geometry>
+        <cylinder radius="0.0135" length="0.03"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="-0.026 0 0.034" rpy="0 1.5707963267948963 0"/>
+      <geometry>
+        <cylinder radius="0.011" length="0.01"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="0.031 0 0.034" rpy="0 1.5707963267948963 0"/>
+      <geometry>
+        <cylinder radius="0.011" length="0.01"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="-0.021 0 0.011" rpy="0 0.7853996198168934 0"/>
+      <geometry>
+        <box size="0.027 0.018 0.01"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="0.026 0 0.01" rpy="0 -0.7853996198168934 0"/>
+      <geometry>
+        <box size="0.027 0.018 0.01"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="rh_palm">
+    <inertial>
+      <origin xyz="0 0 0.035" rpy="0 0 1.5707963267948968"/>
+      <mass value="0.3"/>
+      <inertia ixx="0.0005287" ixy="0" ixz="0" iyy="0.0003581" iyz="0" izz="0.000191"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/palm.obj"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <origin xyz="0.011 0.0085 0.038" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.062 0.007 0.098"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="-0.002 -0.0035 0.038" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.036 0.017 0.098"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="0.029 -0.0035 0.082" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.026 0.017 0.01"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="0.0265 -0.001 0.07" rpy="0.19999999188888076 -0.00000003255858680925595 0.2500001908091111"/>
+      <geometry>
+        <box size="0.026 0.014 0.018"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="0.0315 -0.0085 0.001" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.021 0.027 0.024"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="0.0125 -0.015 0.004" rpy="0 0 -0.48000071377546305"/>
+      <geometry>
+        <box size="0.022 0.005 0.03"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="0.011 0 0.089" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.018 0.024 0.004"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="-0.03 0 0.009" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.02 0.024 0.04"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="rh_ffknuckle">
+    <inertial>
+      <origin xyz="0 0 0" rpy="1.5707963267948966 -1.5707963267948966 0"/>
+      <mass value="0.008"/>
+      <inertia ixx="0.00000032" ixy="0" ixz="0" iyy="0.00000026" iyz="0" izz="0.00000026"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0.0005" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/f_knuckle.obj"/>
+      </geometry>
+      <material name="metallic"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 1.5707963267948963 0"/>
+      <geometry>
+        <cylinder radius="0.009" length="0.018"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="rh_ffproximal">
+    <inertial>
+      <origin xyz="0 0 0.0225" rpy="0 0 1.5707963267948968"/>
+      <mass value="0.03"/>
+      <inertia ixx="0.00001" ixy="0" ixz="0" iyy="0.0000098" iyz="0" izz="0.0000018"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/f_proximal.obj"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.025" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.009" length="0.04"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="rh_ffmiddle">
+    <inertial>
+      <origin xyz="0 0 0.0125" rpy="0 0 1.5707963267948968"/>
+      <mass value="0.017"/>
+      <inertia ixx="0.0000027" ixy="0" ixz="0" iyy="0.0000026" iyz="0" izz="0.00000087"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/f_middle.obj"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.0125" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.009" length="0.025"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="rh_ffdistal">
+    <inertial>
+      <origin xyz="0 0 0.0130769" rpy="0 0 1.5707963267948968"/>
+      <mass value="0.013"/>
+      <inertia ixx="0.00000128092" ixy="0" ixz="0" iyy="0.00000112092" iyz="0" izz="0.00000053"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/f_distal_pst.obj"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/f_distal_pst.obj"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="rh_mfknuckle">
+    <inertial>
+      <origin xyz="0 0 0" rpy="1.5707963267948966 -1.5707963267948966 0"/>
+      <mass value="0.008"/>
+      <inertia ixx="0.00000032" ixy="0" ixz="0" iyy="0.00000026" iyz="0" izz="0.00000026"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0.0005" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/f_knuckle.obj"/>
+      </geometry>
+      <material name="metallic"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 1.5707963267948963 0"/>
+      <geometry>
+        <cylinder radius="0.009" length="0.018"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="rh_mfproximal">
+    <inertial>
+      <origin xyz="0 0 0.0225" rpy="0 0 1.5707963267948968"/>
+      <mass value="0.03"/>
+      <inertia ixx="0.00001" ixy="0" ixz="0" iyy="0.0000098" iyz="0" izz="0.0000018"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/f_proximal.obj"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.025" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.009" length="0.04"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="rh_mfmiddle">
+    <inertial>
+      <origin xyz="0 0 0.0125" rpy="0 0 1.5707963267948968"/>
+      <mass value="0.017"/>
+      <inertia ixx="0.0000027" ixy="0" ixz="0" iyy="0.0000026" iyz="0" izz="0.00000087"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/f_middle.obj"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.0125" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.009" length="0.025"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="rh_mfdistal">
+    <inertial>
+      <origin xyz="0 0 0.0130769" rpy="0 0 1.5707963267948968"/>
+      <mass value="0.013"/>
+      <inertia ixx="0.00000128092" ixy="0" ixz="0" iyy="0.00000112092" iyz="0" izz="0.00000053"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/f_distal_pst.obj"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/f_distal_pst.obj"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="rh_rfknuckle">
+    <inertial>
+      <origin xyz="0 0 0" rpy="1.5707963267948966 -1.5707963267948966 0"/>
+      <mass value="0.008"/>
+      <inertia ixx="0.00000032" ixy="0" ixz="0" iyy="0.00000026" iyz="0" izz="0.00000026"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0.0005" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/f_knuckle.obj"/>
+      </geometry>
+      <material name="metallic"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 1.5707963267948963 0"/>
+      <geometry>
+        <cylinder radius="0.009" length="0.018"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="rh_rfproximal">
+    <inertial>
+      <origin xyz="0 0 0.0225" rpy="0 0 1.5707963267948968"/>
+      <mass value="0.03"/>
+      <inertia ixx="0.00001" ixy="0" ixz="0" iyy="0.0000098" iyz="0" izz="0.0000018"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/f_proximal.obj"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.025" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.009" length="0.04"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="rh_rfmiddle">
+    <inertial>
+      <origin xyz="0 0 0.0125" rpy="0 0 1.5707963267948968"/>
+      <mass value="0.017"/>
+      <inertia ixx="0.0000027" ixy="0" ixz="0" iyy="0.0000026" iyz="0" izz="0.00000087"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/f_middle.obj"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.0125" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.009" length="0.025"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="rh_rfdistal">
+    <inertial>
+      <origin xyz="0 0 0.0130769" rpy="0 0 1.5707963267948968"/>
+      <mass value="0.013"/>
+      <inertia ixx="0.00000128092" ixy="0" ixz="0" iyy="0.00000112092" iyz="0" izz="0.00000053"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/f_distal_pst.obj"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/f_distal_pst.obj"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="rh_lfmetacarpal">
+    <inertial>
+      <origin xyz="0 0 0.04" rpy="0 0 1.5707963267948968"/>
+      <mass value="0.03"/>
+      <inertia ixx="0.00001638" ixy="0" ixz="0" iyy="0.0000145" iyz="0" izz="0.000004272"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/lf_metacarpal.obj"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <origin xyz="0.002 0 0.033" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.022 0.024 0.05"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="rh_lfknuckle">
+    <inertial>
+      <origin xyz="0 0 0" rpy="1.5707963267948966 -1.5707963267948966 0"/>
+      <mass value="0.008"/>
+      <inertia ixx="0.00000032" ixy="0" ixz="0" iyy="0.00000026" iyz="0" izz="0.00000026"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0.0005" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="meshes/f_knuckle.obj"/>
+      </geometry>
+      <material name="metallic"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 1.5707963267948963 0"/>
+      <geometry>
+        <cylinder radius="0.009" length="0.018"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="rh_lfproximal">
+    <inertial>
+      <origin xyz="0 0 0.0225" rpy="0 0 1.5707963267948968"/>
+      <mass value="0.03"/>
+      <inertia ixx="0.00001" ixy="0" ixz="0" iyy="0.0000098" iyz="0" izz="0.0000018"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/f_proximal.obj"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.025" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.009" length="0.04"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="rh_lfmiddle">
+    <inertial>
+      <origin xyz="0 0 0.0125" rpy="0 0 1.5707963267948968"/>
+      <mass value="0.017"/>
+      <inertia ixx="0.0000027" ixy="0" ixz="0" iyy="0.0000026" iyz="0" izz="0.00000087"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/f_middle.obj"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.0125" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.009" length="0.025"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="rh_lfdistal">
+    <inertial>
+      <origin xyz="0 0 0.0130769" rpy="0 0 1.5707963267948968"/>
+      <mass value="0.013"/>
+      <inertia ixx="0.00000128092" ixy="0" ixz="0" iyy="0.00000112092" iyz="0" izz="0.00000053"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/f_distal_pst.obj"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/f_distal_pst.obj"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="rh_thbase">
+    <inertial>
+      <mass value="0.01"/>
+      <inertia ixx="0.00000016" ixy="0" ixz="0" iyy="0.00000016" iyz="0" izz="0.00000016"/>
+    </inertial>
+    <collision>
+      <geometry>
+        <sphere radius="0.013"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="rh_thproximal">
+    <inertial>
+      <origin xyz="0 0 0.019" rpy="0 0 0"/>
+      <mass value="0.04"/>
+      <inertia ixx="0.0000136" ixy="0" ixz="0" iyy="0.0000136" iyz="0" izz="0.00000313"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/th_proximal.obj"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.02" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.0105" length="0.018"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="rh_thhub">
+    <inertial>
+      <mass value="0.005"/>
+      <inertia ixx="0.000001" ixy="0" ixz="0" iyy="0.000001" iyz="0" izz="0.0000003"/>
+    </inertial>
+    <collision>
+      <geometry>
+        <sphere radius="0.011"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="rh_thmiddle">
+    <inertial>
+      <origin xyz="0 0 0.016" rpy="0 0 0"/>
+      <mass value="0.02"/>
+      <inertia ixx="0.0000051" ixy="0" ixz="0" iyy="0.0000051" iyz="0" izz="0.00000121"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/th_middle.obj"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.012" rpy="0 0 0"/>
+      <geometry>
+        <cylinder radius="0.009" length="0.018"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="0 0 0.03" rpy="0 0 0"/>
+      <geometry>
+        <sphere radius="0.01"/>
+      </geometry>
+    </collision>
+  </link>
+  <link name="rh_thdistal">
+    <inertial>
+      <origin xyz="0 0 0.0145588" rpy="0 0 1.5707963267948968"/>
+      <mass value="0.017"/>
+      <inertia ixx="0.00000237794" ixy="0" ixz="0" iyy="0.00000227794" iyz="0" izz="0.000001"/>
+    </inertial>
+    <visual>
+      <geometry>
+        <mesh filename="meshes/th_distal_pst.obj"/>
+      </geometry>
+      <material name="black"/>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="meshes/th_distal_pst.obj"/>
+      </geometry>
+    </collision>
+  </link>
+  <joint name="rh_WRJ2" type="revolute">
+    <origin xyz="0.01 0 0.21301" rpy="0 0 1.5707963267948968"/>
+    <parent link="rh_forearm"/>
+    <child link="rh_wrist"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-0.523599" upper="0.174533" effort="10" velocity="0"/>
+    <dynamics damping="0.5" friction="0.01"/>
+  </joint>
+  <joint name="rh_WRJ1" type="revolute">
+    <origin xyz="0 0 0.034" rpy="0 0 0"/>
+    <parent link="rh_wrist"/>
+    <child link="rh_palm"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="-0.698132" upper="0.488692" effort="5" velocity="0"/>
+    <dynamics damping="0.5" friction="0.01"/>
+  </joint>
+  <joint name="rh_FFJ4" type="revolute">
+    <origin xyz="0.033 0 0.095" rpy="0 0 0"/>
+    <parent link="rh_palm"/>
+    <child link="rh_ffknuckle"/>
+    <axis xyz="0 -1 0"/>
+    <limit lower="-0.349066" upper="0.349066" effort="1" velocity="0"/>
+    <dynamics damping="0.05" friction="0.01"/>
+  </joint>
+  <joint name="rh_FFJ3" type="revolute">
+    <parent link="rh_ffknuckle"/>
+    <child link="rh_ffproximal"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="-0.261799" upper="1.5708" effort="1" velocity="0"/>
+    <dynamics damping="0.05" friction="0.01"/>
+  </joint>
+  <joint name="rh_FFJ2" type="revolute">
+    <origin xyz="0 0 0.045" rpy="0 0 0"/>
+    <parent link="rh_ffproximal"/>
+    <child link="rh_ffmiddle"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="0" upper="1.5708" effort="0" velocity="0"/>
+    <dynamics damping="0.05" friction="0.01"/>
+  </joint>
+  <joint name="rh_FFJ1" type="revolute">
+    <origin xyz="0 0 0.025" rpy="0 0 0"/>
+    <parent link="rh_ffmiddle"/>
+    <child link="rh_ffdistal"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="0" upper="1.5708" effort="0" velocity="0"/>
+    <dynamics damping="0.05" friction="0.01"/>
+  </joint>
+  <joint name="rh_MFJ4" type="revolute">
+    <origin xyz="0.011 0 0.099" rpy="0 0 0"/>
+    <parent link="rh_palm"/>
+    <child link="rh_mfknuckle"/>
+    <axis xyz="0 -1 0"/>
+    <limit lower="-0.349066" upper="0.349066" effort="1" velocity="0"/>
+    <dynamics damping="0.05" friction="0.01"/>
+  </joint>
+  <joint name="rh_MFJ3" type="revolute">
+    <parent link="rh_mfknuckle"/>
+    <child link="rh_mfproximal"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="-0.261799" upper="1.5708" effort="1" velocity="0"/>
+    <dynamics damping="0.05" friction="0.01"/>
+  </joint>
+  <joint name="rh_MFJ2" type="revolute">
+    <origin xyz="0 0 0.045" rpy="0 0 0"/>
+    <parent link="rh_mfproximal"/>
+    <child link="rh_mfmiddle"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="0" upper="1.5708" effort="0" velocity="0"/>
+    <dynamics damping="0.05" friction="0.01"/>
+  </joint>
+  <joint name="rh_MFJ1" type="revolute">
+    <origin xyz="0 0 0.025" rpy="0 0 0"/>
+    <parent link="rh_mfmiddle"/>
+    <child link="rh_mfdistal"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="0" upper="1.5708" effort="0" velocity="0"/>
+    <dynamics damping="0.05" friction="0.01"/>
+  </joint>
+  <joint name="rh_RFJ4" type="revolute">
+    <origin xyz="-0.011 0 0.095" rpy="0 0 0"/>
+    <parent link="rh_palm"/>
+    <child link="rh_rfknuckle"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-0.349066" upper="0.349066" effort="1" velocity="0"/>
+    <dynamics damping="0.05" friction="0.01"/>
+  </joint>
+  <joint name="rh_RFJ3" type="revolute">
+    <parent link="rh_rfknuckle"/>
+    <child link="rh_rfproximal"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="-0.261799" upper="1.5708" effort="1" velocity="0"/>
+    <dynamics damping="0.05" friction="0.01"/>
+  </joint>
+  <joint name="rh_RFJ2" type="revolute">
+    <origin xyz="0 0 0.045" rpy="0 0 0"/>
+    <parent link="rh_rfproximal"/>
+    <child link="rh_rfmiddle"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="0" upper="1.5708" effort="0" velocity="0"/>
+    <dynamics damping="0.05" friction="0.01"/>
+  </joint>
+  <joint name="rh_RFJ1" type="revolute">
+    <origin xyz="0 0 0.025" rpy="0 0 0"/>
+    <parent link="rh_rfmiddle"/>
+    <child link="rh_rfdistal"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="0" upper="1.5708" effort="0" velocity="0"/>
+    <dynamics damping="0.05" friction="0.01"/>
+  </joint>
+  <joint name="rh_LFJ5" type="revolute">
+    <origin xyz="-0.033 0 0.02071" rpy="0 0 0"/>
+    <parent link="rh_palm"/>
+    <child link="rh_lfmetacarpal"/>
+    <axis xyz="0.573576 0 0.819152"/>
+    <limit lower="0" upper="0.785398" effort="1" velocity="0"/>
+    <dynamics damping="0.05" friction="0.01"/>
+  </joint>
+  <joint name="rh_LFJ4" type="revolute">
+    <origin xyz="0 0 0.06579" rpy="0 0 0"/>
+    <parent link="rh_lfmetacarpal"/>
+    <child link="rh_lfknuckle"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-0.349066" upper="0.349066" effort="1" velocity="0"/>
+    <dynamics damping="0.05" friction="0.01"/>
+  </joint>
+  <joint name="rh_LFJ3" type="revolute">
+    <parent link="rh_lfknuckle"/>
+    <child link="rh_lfproximal"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="-0.261799" upper="1.5708" effort="1" velocity="0"/>
+    <dynamics damping="0.05" friction="0.01"/>
+  </joint>
+  <joint name="rh_LFJ2" type="revolute">
+    <origin xyz="0 0 0.045" rpy="0 0 0"/>
+    <parent link="rh_lfproximal"/>
+    <child link="rh_lfmiddle"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="0" upper="1.5708" effort="0" velocity="0"/>
+    <dynamics damping="0.05" friction="0.01"/>
+  </joint>
+  <joint name="rh_LFJ1" type="revolute">
+    <origin xyz="0 0 0.025" rpy="0 0 0"/>
+    <parent link="rh_lfmiddle"/>
+    <child link="rh_lfdistal"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="0" upper="1.5708" effort="0" velocity="0"/>
+    <dynamics damping="0.05" friction="0.01"/>
+  </joint>
+  <joint name="rh_THJ5" type="revolute">
+    <origin xyz="0.034 -0.00858 0.029" rpy="0 0.7853970066908718 0"/>
+    <parent link="rh_palm"/>
+    <child link="rh_thbase"/>
+    <axis xyz="0 0 -1"/>
+    <limit lower="-1.0472" upper="1.0472" effort="3" velocity="0"/>
+    <dynamics damping="0.05" friction="0.01"/>
+  </joint>
+  <joint name="rh_THJ4" type="revolute">
+    <parent link="rh_thbase"/>
+    <child link="rh_thproximal"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="0" upper="1.22173" effort="2" velocity="0"/>
+    <dynamics damping="0.05" friction="0.01"/>
+  </joint>
+  <joint name="rh_THJ3" type="revolute">
+    <origin xyz="0 0 0.038" rpy="0 0 0"/>
+    <parent link="rh_thproximal"/>
+    <child link="rh_thhub"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="-0.20944" upper="0.20944" effort="1" velocity="0"/>
+    <dynamics damping="0.05" friction="0.01"/>
+  </joint>
+  <joint name="rh_THJ2" type="revolute">
+    <parent link="rh_thhub"/>
+    <child link="rh_thmiddle"/>
+    <axis xyz="0 -1 0"/>
+    <limit lower="-0.698132" upper="0.698132" effort="1" velocity="0"/>
+    <dynamics damping="0.05" friction="0.01"/>
+  </joint>
+  <joint name="rh_THJ1" type="revolute">
+    <origin xyz="0 0 0.032" rpy="0 0 -1.5707963267948968"/>
+    <parent link="rh_thmiddle"/>
+    <child link="rh_thdistal"/>
+    <axis xyz="1 0 0"/>
+    <limit lower="-0.261799" upper="1.5708" effort="1" velocity="0"/>
+    <dynamics damping="0.05" friction="0.01"/>
+  </joint>
+</robot>

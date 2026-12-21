@@ -1,0 +1,13 @@
+Shadow Hand E3M5
+
+Built by:   Shadow
+Licence:    Apache 2.0
+Source:     https://github.com/google-deepmind/mujoco_menagerie/tree/main/shadow_hand
+Collection: MuJoCo Menagerie
+Packaged:   2026-12-17 by urdfbase.com/models/shadow-hand/
+
+This folder holds the model written as MJCF, with mesh paths rewritten to
+meshes/ so they resolve wherever the folder is opened. The original files, with
+the paths their authors wrote, are at the source above.
+
+The robot belongs to the people who built it. Credit the source, not this site.

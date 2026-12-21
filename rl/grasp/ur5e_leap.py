@@ -20,8 +20,8 @@
     整只手像机械臂的延伸；掌心法向垂直于臂轴，由腕关节姿态决定。
 
 运行：
-    python rl/ur5e_leap.py                 # 渲染验证（弹窗）
-    python rl/ur5e_leap.py --dump path.xml # 把组合模型导出成 XML 文件
+    python rl/grasp/ur5e_leap.py                 # 渲染验证（弹窗）
+    python rl/grasp/ur5e_leap.py --dump path.xml # 把组合模型导出成 XML 文件
 """
 from __future__ import annotations
 
@@ -32,8 +32,8 @@ import numpy as np
 import mujoco
 import mujoco.viewer  # noqa: F401  让 mujoco.viewer 子模块可用
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
+HERE = os.path.dirname(os.path.abspath(__file__))          # rl/grasp
+ROOT = os.path.dirname(os.path.dirname(HERE))              # 项目根目录
 
 UR5E_XML = os.path.join(ROOT, "model", "universal-robots-ur5e", "universal-robots-ur5e.xml")
 LEAP_XML = os.path.join(ROOT, "model", "leap-hand", "leap-hand.xml")

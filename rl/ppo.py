@@ -329,6 +329,21 @@ class PPOAgentDiscrete:
         self._adam_critic = [(np.zeros_like(p), np.zeros_like(p)) for p in self.critic.params()]
 
     # ------------------------------------------------------------------ #
+    # 并行 rollout：权重导出 / 导入（只同步参数，不含 Adam 状态）
+    # ------------------------------------------------------------------ #
+    def get_weights(self) -> dict:
+        return {
+            "actor": [p.copy() for p in self.actor.params()],
+            "critic": [p.copy() for p in self.critic.params()],
+        }
+
+    def set_weights(self, weights: dict) -> None:
+        for dst, src in zip(self.actor.params(), weights["actor"]):
+            dst[...] = src
+        for dst, src in zip(self.critic.params(), weights["critic"]):
+            dst[...] = src
+
+    # ------------------------------------------------------------------ #
     # 采样
     # ------------------------------------------------------------------ #
     @staticmethod
@@ -478,9 +493,404 @@ class PPOAgentDiscrete:
                 f"checkpoint 与当前策略结构不匹配："
                 f"obs={d['aW1'].shape[0]}, out={d['aW2'].shape[1]}；"
                 f"当前 obs={self.actor.W1.shape[0]}, out={self.actor.W2.shape[1]}"
-                "（旧版 65 维 checkpoint 请用 --history 0）"
+                "（65 维旧模型请用 --history 0；"
+                "20 维含手腕的旧模型已不兼容——现在手腕锁死、动作为 18 维手指，需重新训练）"
             )
         self.actor.W1 = d["aW1"]; self.actor.b1 = d["ab1"]
         self.actor.W2 = d["aW2"]; self.actor.b2 = d["ab2"]
         self.critic.W1 = d["cW1"]; self.critic.b1 = d["cb1"]
+        self.critic.W2 = d["cW2"]; self.critic.b2 = d["cb2"]
+
+
+# --------------------------------------------------------------------------- #
+# LSTM 策略（论文结构：单帧观测 + 上一步动作 → LSTM → 离散动作）
+# --------------------------------------------------------------------------- #
+def _sigmoid(x):
+    return 1.0 / (1.0 + np.exp(-np.clip(x, -30.0, 30.0)))
+
+
+class LSTMNet:
+    """一层 LSTM + 线性输出头，手写前向 / 按时间反向传播（BPTT）。
+
+    门顺序 [i, f, o, g]：z = x·Wx + h·Wh + b，
+    c_t = f⊙c_{t-1} + i⊙g，h_t = o⊙tanh(c_t)。
+    """
+
+    def __init__(self, in_dim: int, hidden: int, out_dim: int,
+                 forget_bias: float = 1.0):
+        self.in_dim = in_dim
+        self.hidden = hidden
+        self.out_dim = out_dim
+        H = hidden
+        self.Wx = _xavier((in_dim, 4 * H))
+        self.Wh = _xavier((H, 4 * H))
+        self.b = np.zeros(4 * H, dtype=np.float32)
+        # 遗忘门偏置初始化为正：训练早期倾向保留记忆（标准做法）
+        self.b[H:2 * H] = forget_bias
+        self.W2 = _xavier((H, out_dim))
+        self.b2 = np.zeros(out_dim, dtype=np.float32)
+
+    def params(self):
+        return [self.Wx, self.Wh, self.b, self.W2, self.b2]
+
+    # ---------- 单步前向（rollout 用） ----------
+    def step(self, x: np.ndarray, h: np.ndarray, c: np.ndarray):
+        H = self.hidden
+        z = x @ self.Wx + h @ self.Wh + self.b
+        i = _sigmoid(z[:H])
+        f = _sigmoid(z[H:2 * H])
+        o = _sigmoid(z[2 * H:3 * H])
+        g = np.tanh(z[3 * H:])
+        c_new = f * c + i * g
+        h_new = o * np.tanh(c_new)
+        return h_new, c_new
+
+    def head(self, h: np.ndarray) -> np.ndarray:
+        return h @ self.W2 + self.b2
+
+    # ---------- 序列前向 / 反向（训练用） ----------
+    def forward_seq(self, xs: np.ndarray, h0: np.ndarray, c0: np.ndarray):
+        H = self.hidden
+        T = len(xs)
+        hs = np.empty((T, H), dtype=np.float64)
+        caches = []
+        h = h0.copy()
+        c = c0.copy()
+        for t in range(T):
+            x = xs[t].astype(np.float64, copy=False)
+            z = x @ self.Wx + h @ self.Wh + self.b
+            i = _sigmoid(z[:H])
+            f = _sigmoid(z[H:2 * H])
+            o = _sigmoid(z[2 * H:3 * H])
+            g = np.tanh(z[3 * H:])
+            c_prev = c
+            c = f * c_prev + i * g
+            tc = np.tanh(c)
+            h_prev = h
+            h = o * tc
+            hs[t] = h
+            caches.append((x, h_prev, c_prev, i, f, o, g, tc))
+        return hs, caches
+
+    def backward_seq(self, caches, dhs: np.ndarray):
+        """dhs: (T,H) 对每步 h_t 的梯度；返回 [dWx, dWh, db]。"""
+        H = self.hidden
+        dWx = np.zeros(self.Wx.shape, dtype=np.float64)
+        dWh = np.zeros(self.Wh.shape, dtype=np.float64)
+        db = np.zeros(self.b.shape, dtype=np.float64)
+        dh_next = np.zeros(H, dtype=np.float64)
+        dc_next = np.zeros(H, dtype=np.float64)
+        for t in reversed(range(len(caches))):
+            x, h_prev, c_prev, i, f, o, g, tc = caches[t]
+            dh = dhs[t] + dh_next
+            do = dh * tc
+            dc = dc_next + dh * o * (1.0 - tc * tc)
+            di = dc * g
+            df = dc * c_prev
+            dg = dc * i
+            dz = np.concatenate([
+                di * i * (1.0 - i),
+                df * f * (1.0 - f),
+                do * o * (1.0 - o),
+                dg * (1.0 - g * g),
+            ])
+            dWx += np.outer(x, dz)
+            dWh += np.outer(h_prev, dz)
+            db += dz
+            dh_next = self.Wh @ dz
+            dc_next = dc * f
+        return [dWx, dWh, db]
+
+    def backward_head(self, hs: np.ndarray, dout: np.ndarray):
+        dW2 = hs.T @ dout
+        db2 = dout.sum(axis=0)
+        dhs = dout @ self.W2.T
+        return dhs, dW2, db2
+
+
+class PPOAgentLSTMDiscrete:
+    """PPO（离散动作 + LSTM 记忆）。
+
+    与 `PPOAgentDiscrete` 的区别：观测先经过 LSTM，再输出 logits / value。
+    PPO 更新用「存储状态 + 分块 BPTT」：rollout 时记录每步的隐状态，
+    训练时按 chunk_len 截断序列，用 rollout 时存储的 (h, c) 作为块初始状态。
+    """
+
+    def __init__(
+        self,
+        obs_dim: int,
+        action_dim: int,
+        n_bins: int = 11,
+        hidden: int = 128,
+        lr: float = 3e-4,
+        gamma: float = 0.99,
+        lam: float = 0.95,
+        clip_eps: float = 0.2,
+        value_coef: float = 0.5,
+        entropy_coef: float = 1e-3,
+        max_grad_norm: float = 0.5,
+        epochs: int = 10,
+        minibatch: int = 256,
+        chunk_len: int = 64,
+        mid_bin_bias: float = 0.0,
+    ):
+        self.obs_dim = obs_dim
+        self.action_dim = action_dim
+        self.n_bins = n_bins
+        self.gamma = gamma
+        self.lam = lam
+        self.clip_eps = clip_eps
+        self.value_coef = value_coef
+        self.entropy_coef = entropy_coef
+        self.max_grad_norm = max_grad_norm
+        self.epochs = epochs
+        self.minibatch = minibatch
+        self.chunk_len = chunk_len
+
+        self.actor = LSTMNet(obs_dim, hidden, action_dim * n_bins)
+        self.critic = LSTMNet(obs_dim, hidden, 1)
+        if mid_bin_bias:
+            self.actor.b2.reshape(action_dim, n_bins)[:, n_bins // 2] = mid_bin_bias
+
+        self.lr = lr
+        self.beta1 = 0.9
+        self.beta2 = 0.999
+        self.eps_adam = 1e-5
+        self._adam_t = 0
+        self._adam_actor = [(np.zeros_like(p), np.zeros_like(p))
+                            for p in self.actor.params()]
+        self._adam_critic = [(np.zeros_like(p), np.zeros_like(p))
+                             for p in self.critic.params()]
+
+    # ------------------------------------------------------------------ #
+    # 并行 rollout：权重导出 / 导入
+    # ------------------------------------------------------------------ #
+    def get_weights(self) -> dict:
+        return {
+            "actor": [p.copy() for p in self.actor.params()],
+            "critic": [p.copy() for p in self.critic.params()],
+        }
+
+    def set_weights(self, weights: dict) -> None:
+        for dst, src in zip(self.actor.params(), weights["actor"]):
+            dst[...] = src
+        for dst, src in zip(self.critic.params(), weights["critic"]):
+            dst[...] = src
+
+    # ------------------------------------------------------------------ #
+    # 采样
+    # ------------------------------------------------------------------ #
+    @staticmethod
+    def _log_softmax(logits: np.ndarray) -> np.ndarray:
+        z = logits - logits.max(axis=-1, keepdims=True)
+        return z - np.log(np.exp(z).sum(axis=-1, keepdims=True))
+
+    def _sample_bins(self, logits: np.ndarray) -> np.ndarray:
+        p = np.exp(self._log_softmax(logits))
+        u = np.random.random(self.action_dim)
+        actions = (u[:, None] > np.cumsum(p, axis=1)).sum(axis=1)
+        return np.clip(actions, 0, self.n_bins - 1)
+
+    def init_state(self):
+        """返回 (h_actor, c_actor, h_critic, c_critic)，每个都是 1-D 零向量。"""
+        H = self.actor.hidden
+        z = np.zeros(H, dtype=np.float32)
+        return (z, z.copy(), z.copy(), z.copy())
+
+    def sample(self, obs: np.ndarray, hc: tuple):
+        """返回 (动作 bin, log 概率, 价值, 新隐状态)。"""
+        ha, ca, hv, cv = hc
+        ha, ca = self.actor.step(obs, ha, ca)
+        hv, cv = self.critic.step(obs, hv, cv)
+        logits = self.actor.head(ha).reshape(self.action_dim, self.n_bins)
+        actions = self._sample_bins(logits)
+        logp = float(self._log_softmax(logits)[
+            np.arange(self.action_dim), actions].sum())
+        value = float(self.critic.head(hv)[0])
+        return actions.astype(np.int64), logp, value, (ha, ca, hv, cv)
+
+    def act(self, obs: np.ndarray, hc: tuple, deterministic: bool = False):
+        """推理：返回 (动作, 新隐状态)；deterministic=True 时逐维 argmax。"""
+        ha, ca, hv, cv = hc
+        ha, ca = self.actor.step(obs, ha, ca)
+        hv, cv = self.critic.step(obs, hv, cv)
+        logits = self.actor.head(ha).reshape(self.action_dim, self.n_bins)
+        if deterministic:
+            action = np.argmax(logits, axis=1).astype(np.int64)
+        else:
+            action = self._sample_bins(logits).astype(np.int64)
+        return action, (ha, ca, hv, cv)
+
+    # ------------------------------------------------------------------ #
+    # 训练（存储状态 + 分块 BPTT）
+    # ------------------------------------------------------------------ #
+    def _adam(self, param, grad, slots, scale: float = 1.0):
+        m, v = slots
+        g = (grad * scale).astype(np.float32)
+        norm = float(np.linalg.norm(g))
+        if norm > self.max_grad_norm:
+            g = g * (self.max_grad_norm / (norm + 1e-8))
+        m *= self.beta1
+        m += (1.0 - self.beta1) * g
+        v *= self.beta2
+        v += (1.0 - self.beta2) * (g * g)
+        m_hat = m / (1.0 - self.beta1 ** self._adam_t)
+        v_hat = v / (1.0 - self.beta2 ** self._adam_t)
+        param -= self.lr * m_hat / (np.sqrt(v_hat) + self.eps_adam)
+
+    def _update_chunks(self, mb, eps, M):
+        """对一个 minibatch 的若干 chunk 累积梯度并做一次 Adam 更新。"""
+        A, B = self.action_dim, self.n_bins
+        H = self.actor.hidden
+        zeros_h = np.zeros(H, dtype=np.float64)
+        ga = [np.zeros_like(p, dtype=np.float64) for p in self.actor.params()]
+        gc = [np.zeros_like(p, dtype=np.float64) for p in self.critic.params()]
+        actor_sum = critic_sum = entropy_sum = 0.0
+
+        for ei, s0, s1 in mb:
+            e = eps[ei]
+            n = s1 - s0
+            obs = e["obs"][s0:s1]
+            act = e["act"][s0:s1]
+            ha0 = e["ha"][s0 - 1] if s0 > 0 else zeros_h
+            ca0 = e["ca"][s0 - 1] if s0 > 0 else zeros_h
+            hv0 = e["hv"][s0 - 1] if s0 > 0 else zeros_h
+            cv0 = e["cv"][s0 - 1] if s0 > 0 else zeros_h
+
+            hs, acaches = self.actor.forward_seq(obs, ha0, ca0)
+            vs, ccaches = self.critic.forward_seq(obs, hv0, cv0)
+
+            # ---- actor ----
+            logits = (hs @ self.actor.W2 + self.actor.b2).reshape(n, A, B)
+            logp_all = self._log_softmax(logits)
+            row = np.arange(n)[:, None]
+            dim_idx = np.arange(A)[None, :]
+            logp_new = logp_all[row, dim_idx, act].sum(axis=1)
+            ratio = np.exp(np.clip(logp_new - e["logp"][s0:s1], -20.0, 20.0))
+            adv = e["adv"][s0:s1]
+            surr1 = ratio * adv
+            surr2 = np.clip(ratio, 1 - self.clip_eps, 1 + self.clip_eps) * adv
+            actor_sum += float(-np.minimum(surr1, surr2).sum())
+
+            p = np.exp(logp_all)
+            entropy_per = -(p * logp_all).sum(axis=2)
+            entropy_sum += float(entropy_per.sum())
+
+            grad_logp = np.where(surr1 <= surr2, ratio * adv, 0.0)
+            dlogp = -grad_logp / M
+            onehot = np.zeros_like(p)
+            onehot[row, dim_idx, act] = 1.0
+            dlogits = dlogp[:, None, None] * (onehot - p)
+            dlogits += (self.entropy_coef / M) * p * (logp_all + entropy_per[:, :, None])
+            dlogits2 = dlogits.reshape(n, -1)
+
+            dh, dW2, db2 = self.actor.backward_head(hs, dlogits2)
+            ga[3] += dW2
+            ga[4] += db2
+            glstm = self.actor.backward_seq(acaches, dh)
+            for k in range(3):
+                ga[k] += glstm[k]
+
+            # ---- critic ----
+            value = vs @ self.critic.W2[:, 0] + self.critic.b2[0]
+            ret = e["ret"][s0:s1]
+            critic_sum += float(((value - ret) ** 2).sum())
+            dvalue = 2.0 * (value - ret) / M
+            dhv, cW2, cb2 = self.critic.backward_head(vs, dvalue[:, None])
+            gc[3] += cW2
+            gc[4] += cb2
+            glstm_c = self.critic.backward_seq(ccaches, dhv)
+            for k in range(3):
+                gc[k] += glstm_c[k]
+
+        self._adam_t += 1
+        for g, p, slots in zip(ga, self.actor.params(), self._adam_actor):
+            self._adam(p, g, slots)
+        for g, p, slots in zip(gc, self.critic.params(), self._adam_critic):
+            self._adam(p, g, slots, scale=self.value_coef)
+
+        return actor_sum / M, critic_sum / M, entropy_sum / M
+
+    def train(self, trajectories: list[dict]) -> dict:
+        all_adv = np.concatenate([t["adv"] for t in trajectories])
+        adv_mu = float(all_adv.mean())
+        adv_sd = float(all_adv.std()) + 1e-8
+
+        eps = []
+        for t in trajectories:
+            eps.append({
+                "obs": np.asarray(t["obs"], dtype=np.float64),
+                "act": np.asarray(t["act"], dtype=np.int64),
+                "logp": np.asarray(t["logp"], dtype=np.float64),
+                "adv": (np.asarray(t["adv"], dtype=np.float64) - adv_mu) / adv_sd,
+                "ret": np.asarray(t["ret"], dtype=np.float64),
+                "ha": np.asarray(t["ha"], dtype=np.float64),
+                "ca": np.asarray(t["ca"], dtype=np.float64),
+                "hv": np.asarray(t["hv"], dtype=np.float64),
+                "cv": np.asarray(t["cv"], dtype=np.float64),
+            })
+
+        chunks = []
+        for ei, e in enumerate(eps):
+            T = len(e["obs"])
+            for s in range(0, T, self.chunk_len):
+                chunks.append((ei, s, min(s + self.chunk_len, T)))
+
+        total_actor = total_critic = total_entropy = 0.0
+        n_updates = 0
+        for _ in range(self.epochs):
+            order = np.random.permutation(len(chunks))
+            mb, mb_steps = [], 0
+            for ci in order:
+                ei, s0, s1 = chunks[ci]
+                mb.append((ei, s0, s1))
+                mb_steps += s1 - s0
+                if mb_steps >= self.minibatch:
+                    al, cl, en = self._update_chunks(mb, eps, mb_steps)
+                    total_actor += al
+                    total_critic += cl
+                    total_entropy += en
+                    n_updates += 1
+                    mb, mb_steps = [], 0
+            if mb:
+                al, cl, en = self._update_chunks(mb, eps, mb_steps)
+                total_actor += al
+                total_critic += cl
+                total_entropy += en
+                n_updates += 1
+
+        return {
+            "actor_loss": total_actor / max(1, n_updates),
+            "critic_loss": total_critic / max(1, n_updates),
+            "entropy": total_entropy / max(1, n_updates),
+        }
+
+    # ------------------------------------------------------------------ #
+    # 存取
+    # ------------------------------------------------------------------ #
+    def save(self, path: str):
+        np.savez(
+            path,
+            aWx=self.actor.Wx, aWh=self.actor.Wh, ab=self.actor.b,
+            aW2=self.actor.W2, ab2=self.actor.b2,
+            cWx=self.critic.Wx, cWh=self.critic.Wh, cb=self.critic.b,
+            cW2=self.critic.W2, cb2=self.critic.b2,
+            meta=np.array([self.obs_dim, self.action_dim, self.n_bins,
+                           self.actor.hidden]),
+        )
+
+    def load(self, path: str):
+        d = np.load(path)
+        if "aWx" not in d.files:
+            raise ValueError("checkpoint 不是 LSTM 策略（缺少 aWx）；请去掉 --lstm")
+        if (int(d["aWx"].shape[0]) != self.obs_dim
+                or int(d["aW2"].shape[1]) != self.action_dim * self.n_bins):
+            raise ValueError(
+                f"checkpoint 与当前 LSTM 结构不匹配："
+                f"obs={int(d['aWx'].shape[0])}, out={int(d['aW2'].shape[1])}；"
+                f"当前 obs={self.obs_dim}, out={self.action_dim * self.n_bins}"
+            )
+        self.actor.Wx = d["aWx"]; self.actor.Wh = d["aWh"]; self.actor.b = d["ab"]
+        self.actor.W2 = d["aW2"]; self.actor.b2 = d["ab2"]
+        self.critic.Wx = d["cWx"]; self.critic.Wh = d["cWh"]; self.critic.b = d["cb"]
         self.critic.W2 = d["cW2"]; self.critic.b2 = d["cb2"]

@@ -7,7 +7,8 @@ Shadow Hand 掌内立方体再定向（In-hand Cube Reorientation）
 - Shadow Hand E3M5：24 关节 / 20 电机（四指远端 J1+J2 用腱耦合，见模型 XML）
 - 5 cm 立方体，固定基座、掌心朝上
 - 控制周期 80 ms（40 × 2 ms 物理步）
-- 动作：20 维，每维 11 个等宽 bin 的离散动作（论文原版），
+- 动作：18 维手指电机（手腕锁死，与论文的固定基座一致），
+  每维 11 个等宽 bin 的离散动作（论文原版），
   bin 值映射到 [-1,1] 后作为相对当前关节角/腱长度的目标增量
 - 动作经 EMA 平滑（系数 0.3 / 80ms）
 - 目标 = 期望姿态四元数；误差 d = 当前与目标姿态之间的旋转角
@@ -135,6 +136,8 @@ class InHandEnv:
         n_bins: int = 11,
         history_len: int = 4,           # 观测历史帧数；0 = 单帧（旧 checkpoint）
         action_penalty: float = 0.0,    # 动作变化惩罚系数（抑制 bin 抖动；论文为 0）
+        goal_min_gap: float = 0.05,     # 目标角至少比容差大多少（演示可调大以看清转动）
+        lock_wrist: bool = True,        # 锁死手腕（论文的手固定基座，动作只含手指）
         render: bool = False,
         seed: int | None = None,
     ):
@@ -148,6 +151,7 @@ class InHandEnv:
         self.n_bins = int(n_bins)
         self.history_len = int(history_len)
         self.action_penalty = float(action_penalty)
+        self.goal_min_gap = float(goal_min_gap)
         self.goal_mode = goal_mode
         self.goal_angle = float(goal_angle)
         self.horizon = int(horizon)
@@ -195,9 +199,8 @@ class InHandEnv:
         ])
         self.ready_pose = np.array([READY_POSE[n] for n in self.hand_joints], dtype=np.float64)
 
-        # ---------------- 执行器（20 维动作） ----------------
+        # ---------------- 执行器（默认 18 维手指动作，手腕锁死） ----------------
         self.nu = self.model.nu
-        self.action_dim = self.nu
         self.act_names = [
             mujoco.mj_id2name(self.model, mujoco.mjtObj.mjOBJ_ACTUATOR, i)
             for i in range(self.nu)
@@ -231,6 +234,19 @@ class InHandEnv:
             self.act_lo[i], self.act_hi[i] = lo, hi
             # 每步最多走行程的 20%，夹在 [0.1, 0.7] rad
             self.delta_max[i] = float(np.clip(0.2 * span, 0.1, 0.7))
+
+        # 论文的手固定基座、手腕不参与控制。若把手腕放进动作空间，
+        # 策略会直接转整只手（连方块一起）来“达成目标”，而不是用手指搓方块。
+        self.wrist_act_ids = [
+            i for i, names in enumerate(self.act_joint_names)
+            if any("WRJ" in n for n in names)
+        ]
+        if lock_wrist:
+            keep = [i for i in range(self.nu) if i not in self.wrist_act_ids]
+            self.policy_act_ids = np.array(keep, dtype=np.int64)
+        else:
+            self.policy_act_ids = np.arange(self.nu, dtype=np.int64)
+        self.action_dim = int(len(self.policy_act_ids))
 
         # ---------------- 状态 ----------------
         self.base_obs_dim = self.n_hand * 2 + 3 + 4 + 3 + 3 + 4  # 65
@@ -300,7 +316,7 @@ class InHandEnv:
 
     def sample_goal(self):
         """相对当前立方体姿态采一个新目标（目标四元数，容差见 self.goal_tol）。"""
-        lo = self.goal_tol + 0.05
+        lo = self.goal_tol + max(0.0, self.goal_min_gap)
         hi = max(lo + 0.05, self.goal_angle)
         angle = self.rng.uniform(lo, hi)
         if self.goal_mode == "yaw":
@@ -428,8 +444,11 @@ class InHandEnv:
         d_before = self._angle_to_goal()
 
         # 相对目标：ref + a * delta_max，裁剪到行程，再做 EMA 平滑
-        raw = self._act_ref() + a * self.delta_max
+        raw = self._act_ref()
+        raw[self.policy_act_ids] += a * self.delta_max[self.policy_act_ids]
         raw = np.clip(raw, self.act_lo, self.act_hi)
+        if len(self.wrist_act_ids):
+            raw[self.wrist_act_ids] = 0.0     # 手腕固定在零位（不进动作空间）
         self._ctrl_target = (1.0 - EMA_ALPHA) * self._ctrl_target + EMA_ALPHA * raw
         self.data.ctrl[:] = self._ctrl_target
 
@@ -493,10 +512,16 @@ class InHandEnv:
             return
         try:
             v = self._viewer
-            v.cam.lookat[:] = [0.0, 0.30, 0.47]
-            v.cam.distance = 0.55
-            v.cam.azimuth = 135.0
-            v.cam.elevation = -22.0
+            # 跟随立方体的特写镜头：默认视角太远且被手指遮挡，看不出方块转动
+            try:
+                v.cam.type = mujoco.mjtCamera.mjCAMERA_TRACKING
+                v.cam.trackbodyid = self.cube_body_id
+            except Exception:
+                pass
+            v.cam.distance = 0.26
+            v.cam.azimuth = 40.0
+            v.cam.elevation = -40.0
+            v.cam.lookat[:] = self._cube_pos()
         except Exception:
             pass
 

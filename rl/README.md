@@ -18,7 +18,7 @@ rl/
 │   └── checkpoints/            # ppo_grasp.npz / ppo_grasp_bc.npz / grasp_metrics.json
 │
 ├── inhand/                     # 任务二：Shadow Hand 掌内立方体旋转（OpenAI 2018）
-│   ├── inhand_env.py           # 掌内旋转环境（65 维观测 / 20 维 × 11 bins）
+│   ├── inhand_env.py           # 掌内旋转环境（65 维观测 / 18 维 × 11 bins）
 │   ├── train_inhand.py         # 训练脚本（纯 NumPy PPO，yaw → 3D 课程）
 │   ├── demo_inhand.py          # 演示脚本
 │   └── checkpoints/            # ppo_inhand_discrete.npz / ppo_inhand.npz / metrics
@@ -397,39 +397,85 @@ r = ctl.place_to_cell(4, q_lift)     # 一站式：搬运 → 释放 → 撤离
   （Menagerie 模型 + 掌心朝上安装 + 立方体 + 2 ms 物理步）。
 - **环境**：`rl/inhand/inhand_env.py`
   - 80 ms 控制周期（40 × 2 ms 物理步）
-  - 动作 20 维，**每维 11 个等宽 bin（论文原版离散动作）**，映射到 [-1,1]
+  - 动作 18 维（**手腕锁死**，只留手指电机，与论文固定基座一致），
+    **每维 11 个等宽 bin（论文原版离散动作）**，映射到 [-1,1]
     后作为相对当前关节角/腱长度的目标增量，EMA 平滑系数 0.3
-  - 观测默认 280 维：4 帧历史 ×（手 qpos/qvel + 立方体位姿/速度 + 目标四元数，65）
-    + 上一步动作（20）；`--history 0` 退回单帧 65 维（兼容旧 checkpoint）
+  - 观测默认 278 维：4 帧历史 ×（手 qpos/qvel + 立方体位姿/速度 + 目标四元数，65）
+    + 上一步动作（18）；`--history 0` 退回单帧 65 维（兼容旧 checkpoint）
   - 奖励：`r = d_t − d_{t+1}`；达成（`d < 0.4 rad`）+5；掉落 −20
   - 回合：掉落 / 8 s 未达成当前目标 / 连续 50 个目标 / 600 步
 - **训练**：`rl/inhand/train_inhand.py`（复用纯 NumPy `ppo.py`）
   - 默认课程：目标角 yaw 0.8 → 1.57、3D 0.5 → 1.0，容差 0.6 → 0.4（每阶段重新退火），
     可用 `--angle-start / --angle-ramp-steps / --switch-angle-start / --tol-start / --tol-end / --tol-steps` 调整
   - 动作平滑：变化惩罚默认 0.005（`--action-penalty`）、中间 bin 初始偏置 0.5（`--mid-bias`）
+  - 目标采样：`--min-gap`（训练默认 0.05 = 旧行为；调大到 0.25 会让每个目标至少比
+    容差远 0.25 rad，迫使策略学更大幅度的真实转动；演示默认 0.25）
   - 熵系数按总步数从 1e-3 线性衰减到 1e-4（`--entropy-start / --entropy-end`）
+  - 并行采集：默认自动开 `min(6, CPU-2)` 个 worker 进程（`--workers`，1 = 单进程），
+    每进程独立 MuJoCo 环境 + 策略副本，实测 6 进程约 2.4x 端到端加速
+  - 评估修正：独立 eval 环境，固定「阶段最终角 + tol_end」跑 `--eval-episodes`（默认 10）回合，
+    checkpoint 选择标准与部署目标一致
+  - `--minibatch 256`（默认）：NumPy 下比 64 快约 3.7x
+  - LSTM 策略：`--lstm`（论文结构）。观测自动用 1 帧 + 上一步动作（83 维），
+    手写 BPTT，训练用「存储隐状态 + 分块截断」（`--chunk-len 64`）；
+    checkpoint 为 `checkpoints/ppo_inhand_lstm.npz`
   - 阶段切换：`--switch-at` 步后从 yaw 切到 3D，切换时把 yaw 最优模型另存为
-    `checkpoints/ppo_inhand_discrete_yaw.npz`
+    `checkpoints/ppo_inhand_discrete_yaw.npz`（LSTM 为 `..._lstm_yaw.npz`）
 - **演示**：`rl/inhand/demo_inhand.py`
 
 ```bash
 py rl/inhand/train_inhand.py                                   # 默认离散动作 + yaw 20 万步后切 3D
 py rl/inhand/train_inhand.py --goal-mode 3d --goal-angle 1.0   # 直接训 3D 目标
+py rl/inhand/train_inhand.py --lstm                            # LSTM 策略（论文结构）
 py rl/inhand/train_inhand.py --continuous                      # 对照组：连续高斯动作
 py rl/inhand/train_inhand.py --history 0                       # 单帧观测（对照旧 checkpoint）
 py rl/inhand/demo_inhand.py                                    # 加载离散 checkpoint + 可视化
+py rl/inhand/demo_inhand.py --lstm --goal-angle 0.8            # LSTM 演示
 py rl/inhand/demo_inhand.py --zero-action                      # 零动作基线
 ```
 
+### 手腕锁死后的评估结果（30 回合确定性评估，`--min-gap 0.2`）
+
+> 重要修正：早期 20 维动作里包含 `rh_WRJ1/WRJ2` 两个手腕电机，策略通过**转手腕把
+> 整只手连同方块一起转**来达成目标，并非真正的掌内指间旋转。现已把动作改为
+> **18 维纯手指**（手腕恒为 0，论文的手是固定基座），观测 278 维（LSTM 为 83 维）。
+> 旧的 20 维 checkpoint 与此不兼容，仅作历史留档。
+
+手腕锁死后从头训练 MLP 200 万步（min-gap 0.2、yaw→3D 课程）的结果：
+
+| 目标 | checkpoint | 成功回合（seed 1 / 3） | 平均转角 |
+| --- | --- | --- | --- |
+| 3D 0.8 rad | `ppo_inhand_discrete.npz` | 3/30 / 3/30 | 22~29° |
+| 3D 1.0 rad | 同上 | 2/30 | 24° |
+| yaw ±1.57 | `ppo_inhand_discrete_yaw.npz` | 0/30 | 22° |
+
+结论：去掉手腕后任务难度大幅上升，当前仅学会小幅搓动方块（平均 20~30°），
+单目标成功率约 10%，偶尔掉落；与论文的连续再定向仍有很大差距。
+
+观测与演示命令（渲染窗口需手动运行，脚本调用一律加 `--no-render`）：
+
+```bash
+py rl/inhand/demo_inhand.py --goal-mode 3d --goal-angle 0.8 --min-gap 0.2 --episodes 8 --seed 1
+py rl/inhand/demo_inhand.py --no-render --goal-mode 3d --goal-angle 0.8 --episodes 8 --seed 1
+```
+
+注意：训练日志里的 `[评估]` 只用单个 eval 环境跑 10 回合，数值偏乐观；
+30 回合多种子 demo 才是可信指标。演示用 `--min-gap 0.25/0.3` 会让每次成功
+至少需要转动 14°~17°，肉眼更容易看清（成功率会与表格不同）。
+
+演示每 25 步会打印 `rot=`（相对回合起始姿态的累计转角），查看器镜头
+跟随立方体做 0.26 m 特写（3/4 视角，方块三面带红/绿/蓝凸出角标）；
+如果仍被手指挡住，可用鼠标拖动/滚轮调整视角。
+
 与论文的差异（受单机纯 NumPy PPO 限制）：
 
-- 状态输入 + MLP，无视觉；用 4 帧观测历史 + 上一步动作替代 LSTM 的短时记忆；
-  无域随机化、观测噪声、动作延迟
+- 默认 MLP 策略用 4 帧观测历史 + 上一步动作替代记忆；`--lstm` 已是论文的
+  循环结构（单帧观测 + 上一步动作 + LSTM），但仍无视觉、域随机化、观测噪声、动作延迟
 - 物理步长 2 ms（论文 8 ms；Menagerie 手部位置伺服在 8 ms 下接触会发散）
 - 复位用固定的「包住方块」手型 + 随机立方体朝向（论文用 100 步随机动作初始化）
 - 成功容差用 0.6 → 0.4 的课程退火（论文固定 0.4），目标角也从 0.8 逐步放开
 
 动作分布已按论文改成 **每维 11 个 bin 的离散 categorical**（`ppo.py` 的
 `PPOAgentDiscrete`，各维独立采样、log 概率求和、熵正则逐维计算）；
-`--continuous` 可切回原来的对角高斯策略做对照。两种策略的 checkpoint 分开保存：
-`ppo_inhand_discrete.npz` 和 `ppo_inhand.npz`。
+`--continuous` 可切回原来的对角高斯策略做对照。三种策略的 checkpoint 分开保存：
+`ppo_inhand_discrete.npz`、`ppo_inhand_lstm.npz` 和 `ppo_inhand.npz`。

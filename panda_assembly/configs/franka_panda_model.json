@@ -1,0 +1,265 @@
+{
+  "schema_version": 1,
+  "model": "Franka Emika Panda",
+  "origin": {
+    "name": "URDFBase Franka Emika Panda",
+    "url": "https://urdfbase.com/models/franka-emika-panda/",
+    "license": "Apache-2.0",
+    "downloaded": "2026-12-25",
+    "archives": {
+      "assets/franka_panda/urdfbase_franka_emika_panda_mjcf.zip": {
+        "format": "mjcf",
+        "sha256": "21af30e388e90455dcbc981694097aa0b46e699144b722d414c44ff024613e6"
+      },
+      "assets/franka_panda/urdfbase_franka_emika_panda_urdf.zip": {
+        "format": "urdf",
+        "sha256": "c33dc4327485355837968d6d24cb05ebb5e0cf00a88a5aa189b549aac6e13577"
+      }
+    },
+    "mjcf": {
+      "path": "assets/franka_panda/urdfbase_mjcf/franka-emika-panda/franka-emika-panda.xml",
+      "sha256": "b5e44a649000b8dce1ddd277fa600feaf870ab2cd800a4a0aabb5ccb36af8dee"
+    },
+    "urdf": {
+      "path": "assets/franka_panda/urdfbase_urdf/franka-emika-panda/franka-emika-panda.urdf",
+      "sha256": "41cef79b0b5da5d611378d53d91651a53ff92c09a1e34058901156c529ac563b"
+    },
+    "menagerie_reference": {
+      "url": "https://github.com/google-deepmind/mujoco_menagerie/tree/main/franka_emika_panda",
+      "branch": "main",
+      "downloaded": "2026-12-25",
+      "note": "仅下载参考 XML 与 LICENSE 用于核对，不含网格",
+      "files": {
+        "assets/franka_panda/menagerie_ref/panda.xml": {
+          "sha256": "c047a49f3c770ff2393e2a74f7e0fbd9d99080a305407254f8ff53ac053cde3b"
+        },
+        "assets/franka_panda/menagerie_ref/scene.xml": {
+          "sha256": "d3933265c01e4301f192163364b2389013c283a9b1645ab158da8a5d837789a7"
+        },
+        "assets/franka_panda/menagerie_ref/LICENSE": {
+          "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9"
+        }
+      }
+    }
+  },
+  "model_dims": {
+    "nq": 9,
+    "nv": 9,
+    "nu": 8,
+    "njnt": 9,
+    "nbody": 12,
+    "timestep_default_s": 0.002,
+    "nkey": 1
+  },
+  "arm_joints": [
+    {
+      "index": 1,
+      "name": "joint1",
+      "type": "hinge",
+      "qpos_adr": 0,
+      "dof_adr": 0,
+      "range_rad": [-2.8973, 2.8973],
+      "actuator": "joint1_act",
+      "actuator_index": 0
+    },
+    {
+      "index": 2,
+      "name": "joint2",
+      "type": "hinge",
+      "qpos_adr": 1,
+      "dof_adr": 1,
+      "range_rad": [-1.7628, 1.7628],
+      "actuator": "joint2_act",
+      "actuator_index": 1
+    },
+    {
+      "index": 3,
+      "name": "joint3",
+      "type": "hinge",
+      "qpos_adr": 2,
+      "dof_adr": 2,
+      "range_rad": [-2.8973, 2.8973],
+      "actuator": "joint3_act",
+      "actuator_index": 2
+    },
+    {
+      "index": 4,
+      "name": "joint4",
+      "type": "hinge",
+      "qpos_adr": 3,
+      "dof_adr": 3,
+      "range_rad": [-3.0718, -0.0698],
+      "actuator": "joint4_act",
+      "actuator_index": 3
+    },
+    {
+      "index": 5,
+      "name": "joint5",
+      "type": "hinge",
+      "qpos_adr": 4,
+      "dof_adr": 4,
+      "range_rad": [-2.8973, 2.8973],
+      "actuator": "joint5_act",
+      "actuator_index": 4
+    },
+    {
+      "index": 6,
+      "name": "joint6",
+      "type": "hinge",
+      "qpos_adr": 5,
+      "dof_adr": 5,
+      "range_rad": [-0.0175, 3.7525],
+      "actuator": "joint6_act",
+      "actuator_index": 5
+    },
+    {
+      "index": 7,
+      "name": "joint7",
+      "type": "hinge",
+      "qpos_adr": 6,
+      "dof_adr": 6,
+      "range_rad": [-2.8973, 2.8973],
+      "actuator": "joint7_act",
+      "actuator_index": 6
+    }
+  ],
+  "gripper_joints": [
+    {
+      "name": "finger_joint1",
+      "type": "slide",
+      "qpos_adr": 7,
+      "dof_adr": 7,
+      "range_m": [0.0, 0.04],
+      "actuator": null,
+      "note": "由 equality 约束跟随 finger_joint2"
+    },
+    {
+      "name": "finger_joint2",
+      "type": "slide",
+      "qpos_adr": 8,
+      "dof_adr": 8,
+      "range_m": [0.0, 0.04],
+      "actuator": "finger_joint2_act",
+      "actuator_index": 7
+    }
+  ],
+  "actuators": [
+    {
+      "index": 0,
+      "name": "joint1_act",
+      "type": "position",
+      "joint": "joint1",
+      "joint_index": 0,
+      "kp": 4500,
+      "kv": 450,
+      "forcerange": [-87.0, 87.0],
+      "ctrlrange": null,
+      "ctrllimited": false
+    },
+    {
+      "index": 1,
+      "name": "joint2_act",
+      "type": "position",
+      "joint": "joint2",
+      "joint_index": 1,
+      "kp": 4500,
+      "kv": 450,
+      "forcerange": [-87.0, 87.0],
+      "ctrlrange": null,
+      "ctrllimited": false
+    },
+    {
+      "index": 2,
+      "name": "joint3_act",
+      "type": "position",
+      "joint": "joint3",
+      "joint_index": 2,
+      "kp": 3500,
+      "kv": 350,
+      "forcerange": [-87.0, 87.0],
+      "ctrlrange": null,
+      "ctrllimited": false
+    },
+    {
+      "index": 3,
+      "name": "joint4_act",
+      "type": "position",
+      "joint": "joint4",
+      "joint_index": 3,
+      "kp": 3500,
+      "kv": 350,
+      "forcerange": [-87.0, 87.0],
+      "ctrlrange": null,
+      "ctrllimited": false
+    },
+    {
+      "index": 4,
+      "name": "joint5_act",
+      "type": "position",
+      "joint": "joint5",
+      "joint_index": 4,
+      "kp": 2000,
+      "kv": 200,
+      "forcerange": [-12.0, 12.0],
+      "ctrlrange": null,
+      "ctrllimited": false
+    },
+    {
+      "index": 5,
+      "name": "joint6_act",
+      "type": "position",
+      "joint": "joint6",
+      "joint_index": 5,
+      "kp": 2000,
+      "kv": 200,
+      "forcerange": [-12.0, 12.0],
+      "ctrlrange": null,
+      "ctrllimited": false
+    },
+    {
+      "index": 6,
+      "name": "joint7_act",
+      "type": "position",
+      "joint": "joint7",
+      "joint_index": 6,
+      "kp": 2000,
+      "kv": 200,
+      "forcerange": [-12.0, 12.0],
+      "ctrlrange": null,
+      "ctrllimited": false
+    },
+    {
+      "index": 7,
+      "name": "finger_joint2_act",
+      "type": "position",
+      "joint": "finger_joint2",
+      "joint_index": 8,
+      "kp": 100,
+      "kv": 10,
+      "forcerange": [-100.0, 100.0],
+      "ctrlrange": null,
+      "ctrllimited": false
+    }
+  ],
+  "home_keyframe": {
+    "name": "home",
+    "qpos": [0.0, 0.0, 0.0, -1.57079, 0.0, 1.57079, -0.7853, 0.04, 0.04],
+    "ctrl": [0.0, 0.0, 0.0, -1.57079, 0.0, 1.57079, -0.7853, 0.04]
+  },
+  "cross_check": {
+    "mjcf_vs_urdf": "七轴名称、顺序、限位与手部固定偏置一致；link0~link7、hand、左右 finger 的质量与 URDF 一致（MJCF 惯性体小数位截断）",
+    "mjcf_vs_menagerie": [
+      "关节名与顺序一致：joint1~joint7 + finger_joint1/2，默认 home 姿态 qpos 相同",
+      "PD 增益与力矩限幅一致：kp/kv = 4500/450, 4500/450, 3500/350, 3500/350, 2000/200, 2000/200, 2000/200；限幅 87/87/87/87/12/12/12 N·m",
+      "夹爪驱动不同：URDFBase 用 position 执行器 finger_joint2_act + equality(finger_joint1=finger_joint2)；Menagerie 用 tendon split + actuator8(ctrlrange 0 255)",
+      "home keyframe ctrl[7] 语义不同：URDFBase 为 0.04 m，Menagerie 为 255（tendon 执行器）"
+    ]
+  },
+  "notes": [
+    "qpos/nv 仅含 7 个臂关节 + 2 个指关节；夹爪自由度不计入七轴逆解",
+    "URDFBase MJCF 的 position 执行器未设置 ctrlrange（ctrllimited=false），控制器下发前必须自行按关节范围限幅",
+    "MuJoCo 编译后默认 timestep=2 ms；文档目标物理步长 0.5 ms + 控制周期 2 ms，需在场景层覆盖 option.timestep",
+    "MJCF 不含 site/camera；销尖工具系（site）在阶段一场景中追加",
+    "MJCF 关闭了 link0-link1、hand-link5 的接触（<exclude>）；后续加销与孔板时需核对接触配对"
+  ]
+}

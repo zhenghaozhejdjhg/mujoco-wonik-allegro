@@ -1,0 +1,18 @@
+Franka Emika Panda
+
+Built by:   Franka Robotics
+Licence:    Apache 2.0
+Source:     https://github.com/google-deepmind/mujoco_menagerie/tree/main/franka_emika_panda
+Collection: MuJoCo Menagerie
+Packaged:   2026-12-25 by urdfbase.com/models/franka-emika-panda/
+
+This folder holds the model written as URDF, with mesh paths rewritten to
+meshes/ so they resolve wherever the folder is opened. The original files, with
+the paths their authors wrote, are at the source above.
+
+What did not survive the conversion:
+  - the base is fixed to the world in the source, and URDF has no way to say so: tell the simulator when it asks (Fix Base Link in Isaac Sim, useFixedBase in PyBullet), or hang the robot from an empty link called world, which is what ROS and Gazebo look for
+  - the source sets no speed limit on 9 joints and URDF requires one: 100 rad/s (or m/s) is written, which is no limit in practice, because a 0 there tells MoveIt and ros2_control that the joint may not move. Put the motors' own figures in
+  - the source sets no force limit on the motors of one joint and URDF requires one: 1000 N·m (or N) is written, which is no limit in practice. Put the motors' own figures in
+
+The robot belongs to the people who built it. Credit the source, not this site.

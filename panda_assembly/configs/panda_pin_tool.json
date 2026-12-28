@@ -1,0 +1,28 @@
+{
+  "name": "panda_pin",
+  "description": "首版工具配置：圆柱销刚性固定在法兰上，中心轴与工具轴（hand +z）对齐，工具系原点在销尖",
+  "robot_mjcf": "assets/franka_panda/urdfbase_mjcf/franka-emika-panda/franka-emika-panda.xml",
+  "scene_mjcf": "scenes/panda_pin.xml",
+  "flange_body": "hand",
+  "tool_site": "pin_tip",
+  "pin": {
+    "geom_name": "pin_geom",
+    "body_name": "pin",
+    "material": "pin_mat",
+    "radius_m": 0.005,
+    "length_m": 0.14,
+    "density_kg_m3": 7850.0,
+    "mass_kg": 0.086315,
+    "com_z_m": 0.07,
+    "diaginertia_kg_m2": [0.00014152105868720362, 0.00014152105868720362, 1.078940726967245e-06],
+    "friction": [0.5, 0.005, 0.0001],
+    "condim": 4,
+    "solref": [0.02, 1.0],
+    "solimp": [0.9, 0.95, 0.001]
+  },
+  "physics": {
+    "timestep_s": 0.0005,
+    "control_period_s": 0.002,
+    "substeps_per_control": 4
+  }
+}

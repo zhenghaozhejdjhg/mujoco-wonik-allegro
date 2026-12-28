@@ -71,3 +71,9 @@ rl/_*.ppm
 #           demo_grasp.py / ur5e_leap.py / reach_env.py / train.py / demo.py
 # 其余下划线开头的探索脚本不入库
 rl/_*.py
+# rl 根目录零散调试脚本、日志与截图已归档到 rl/scratch/，整体不入库
+rl/scratch/
+
+# ---- panda_assembly 运行产物 ----
+panda_assembly/runs/*
+!panda_assembly/runs/.gitkeep

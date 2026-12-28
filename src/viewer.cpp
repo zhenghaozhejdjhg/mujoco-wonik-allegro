@@ -216,6 +216,11 @@ namespace viewer
             return;
         }
         mjData* new_d = mj_makeData(new_m);
+        // 优先用模型第 0 个关键帧作为初始姿态（如 Panda 的 home）；无关键帧时回落默认零位
+        if (new_m->nkey > 0)
+        {
+            mj_resetDataKeyframe(new_m, new_d, 0);
+        }
 
         if (m_)
         {
@@ -658,7 +663,7 @@ namespace viewer
 
         if (ImGui::Button("Reset", ImVec2(0.0f, bh)))
         {
-            mj_resetData(m_, d_);
+            if (m_->nkey > 0) { mj_resetDataKeyframe(m_, d_, 0); } else { mj_resetData(m_, d_); }
             mj_forward(m_, d_);
             step_count_ = 0;
             console_log_.push_back("[info] 仿真已复位");
@@ -867,7 +872,7 @@ namespace viewer
         {
             if (ImGui::Button("Reset"))
             {
-                mj_resetData(m_, d_);
+                if (m_->nkey > 0) { mj_resetDataKeyframe(m_, d_, 0); } else { mj_resetData(m_, d_); }
                 mj_forward(m_, d_);
                 step_count_ = 0;
             }
@@ -1427,7 +1432,7 @@ namespace viewer
                 }
                 else if (line == "reset")
                 {
-                    mj_resetData(m_, d_);
+                    if (m_->nkey > 0) { mj_resetDataKeyframe(m_, d_, 0); } else { mj_resetData(m_, d_); }
                     mj_forward(m_, d_);
                     console_log_.push_back("[info] 仿真已复位");
                 }
@@ -1560,7 +1565,7 @@ namespace viewer
                 self->paused_ = !self->paused_;
                 break;
             case GLFW_KEY_BACKSPACE:
-                mj_resetData(self->m_, self->d_);
+                if (self->m_->nkey > 0) { mj_resetDataKeyframe(self->m_, self->d_, 0); } else { mj_resetData(self->m_, self->d_); }
                 mj_forward(self->m_, self->d_);
                 self->step_count_ = 0;
                 break;

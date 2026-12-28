@@ -76,6 +76,7 @@ set(FANGZHEN_MODELS
     "wonik-allegro"
     "unitree-g1"
     "leap-hand"
+    "franka-emika-panda"
 )
 list(LENGTH FANGZHEN_MODELS FANGZHEN_MODEL_COUNT)
 set(FANGZHEN_MODEL_ENTRIES "")
@@ -166,3 +167,6 @@ if(COPY_MODEL_TO_OUTPUT)
         COMMENT "拷贝 model 目录"
     )
 endif()
+
+# Panda 力引导装配仿真（C++ 核心库与 Function 指令）
+add_subdirectory(panda_assembly)

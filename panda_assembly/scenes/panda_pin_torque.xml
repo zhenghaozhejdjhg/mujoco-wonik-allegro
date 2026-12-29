@@ -1,0 +1,229 @@
+<mujoco model="panda_torque">
+  <compiler angle="radian" coordinate="local" meshdir="../assets/franka_panda/urdfbase_mjcf/franka-emika-panda/meshes" />
+  <option integrator="implicitfast" timestep="0.0005" gravity="0 0 -9.81" />
+  <asset>
+    <mesh name="link0_0" file="link0_0.obj" />
+    <mesh name="link0_1" file="link0_1.obj" />
+    <mesh name="link0_2" file="link0_2.obj" />
+    <mesh name="link0_3" file="link0_3.obj" />
+    <mesh name="link0_4" file="link0_4.obj" />
+    <mesh name="link0_5" file="link0_5.obj" />
+    <mesh name="link0_7" file="link0_7.obj" />
+    <mesh name="link0_8" file="link0_8.obj" />
+    <mesh name="link0_9" file="link0_9.obj" />
+    <mesh name="link0_10" file="link0_10.obj" />
+    <mesh name="link0_11" file="link0_11.obj" />
+    <mesh name="link0" file="link0.stl" />
+    <mesh name="link1" file="link1.obj" />
+    <mesh name="link1_1" file="link1.stl" />
+    <mesh name="link2" file="link2.obj" />
+    <mesh name="link2_1" file="link2.stl" />
+    <mesh name="link3_0" file="link3_0.obj" />
+    <mesh name="link3_1" file="link3_1.obj" />
+    <mesh name="link3_2" file="link3_2.obj" />
+    <mesh name="link3_3" file="link3_3.obj" />
+    <mesh name="link3" file="link3.stl" />
+    <mesh name="link4_0" file="link4_0.obj" />
+    <mesh name="link4_1" file="link4_1.obj" />
+    <mesh name="link4_2" file="link4_2.obj" />
+    <mesh name="link4_3" file="link4_3.obj" />
+    <mesh name="link4" file="link4.stl" />
+    <mesh name="link5_0" file="link5_0.obj" />
+    <mesh name="link5_1" file="link5_1.obj" />
+    <mesh name="link5_2" file="link5_2.obj" />
+    <mesh name="link5_collision_0" file="link5_collision_0.obj" />
+    <mesh name="link5_collision_1" file="link5_collision_1.obj" />
+    <mesh name="link5_collision_2" file="link5_collision_2.obj" />
+    <mesh name="link6_0" file="link6_0.obj" />
+    <mesh name="link6_1" file="link6_1.obj" />
+    <mesh name="link6_2" file="link6_2.obj" />
+    <mesh name="link6_3" file="link6_3.obj" />
+    <mesh name="link6_4" file="link6_4.obj" />
+    <mesh name="link6_5" file="link6_5.obj" />
+    <mesh name="link6_6" file="link6_6.obj" />
+    <mesh name="link6_7" file="link6_7.obj" inertia="shell" />
+    <mesh name="link6_8" file="link6_8.obj" inertia="shell" />
+    <mesh name="link6_9" file="link6_9.obj" />
+    <mesh name="link6_10" file="link6_10.obj" />
+    <mesh name="link6_11" file="link6_11.obj" />
+    <mesh name="link6_12" file="link6_12.obj" inertia="shell" />
+    <mesh name="link6_13" file="link6_13.obj" inertia="shell" />
+    <mesh name="link6_14" file="link6_14.obj" />
+    <mesh name="link6_15" file="link6_15.obj" />
+    <mesh name="link6_16" file="link6_16.obj" />
+    <mesh name="link6" file="link6.stl" />
+    <mesh name="link7_0" file="link7_0.obj" />
+    <mesh name="link7_1" file="link7_1.obj" />
+    <mesh name="link7_2" file="link7_2.obj" />
+    <mesh name="link7_3" file="link7_3.obj" />
+    <mesh name="link7_4" file="link7_4.obj" />
+    <mesh name="link7_5" file="link7_5.obj" />
+    <mesh name="link7_6" file="link7_6.obj" />
+    <mesh name="link7_7" file="link7_7.obj" />
+    <mesh name="link7" file="link7.stl" />
+    <mesh name="hand_0" file="hand_0.obj" />
+    <mesh name="hand_1" file="hand_1.obj" />
+    <mesh name="hand_2" file="hand_2.obj" />
+    <mesh name="hand_3" file="hand_3.obj" />
+    <mesh name="hand_4" file="hand_4.obj" />
+    <mesh name="hand" file="hand.stl" />
+    <mesh name="finger_0" file="finger_0.obj" />
+    <mesh name="finger_1" file="finger_1.obj" />
+    <material name="white" rgba="1 1 1 1" />
+    <material name="off_white" rgba="0.901961 0.921569 0.929412 1" />
+    <material name="black" rgba="0.25 0.25 0.25 1" />
+    <material name="green" rgba="0 1 0 1" />
+    <material name="light_blue" rgba="0.039216 0.541176 0.780392 1" />
+    <material name="pin_mat" rgba="0.75 0.75 0.78 1" shininess="0.85" specular="0.75" />
+  </asset>
+  <worldbody>
+    <body name="link0">
+      <inertial pos="-0.041018 -0.00014 0.049974" mass="0.629769" fullinertia="0.00315 0.00388 0.004285 8.2904e-07 0.00015 8.2299e-06" />
+      <geom type="mesh" mesh="link0_0" material="off_white" contype="0" conaffinity="0" group="1" />
+      <geom type="mesh" mesh="link0_1" material="black" contype="0" conaffinity="0" group="1" />
+      <geom type="mesh" mesh="link0_2" material="off_white" contype="0" conaffinity="0" group="1" />
+      <geom type="mesh" mesh="link0_3" material="black" contype="0" conaffinity="0" group="1" />
+      <geom type="mesh" mesh="link0_4" material="off_white" contype="0" conaffinity="0" group="1" />
+      <geom type="mesh" mesh="link0_5" material="black" contype="0" conaffinity="0" group="1" />
+      <geom type="mesh" mesh="link0_7" material="white" contype="0" conaffinity="0" group="1" />
+      <geom type="mesh" mesh="link0_8" material="white" contype="0" conaffinity="0" group="1" />
+      <geom type="mesh" mesh="link0_9" material="black" contype="0" conaffinity="0" group="1" />
+      <geom type="mesh" mesh="link0_10" material="off_white" contype="0" conaffinity="0" group="1" />
+      <geom type="mesh" mesh="link0_11" material="white" contype="0" conaffinity="0" group="1" />
+      <geom type="mesh" mesh="link0" group="3" />
+      <body name="link1" pos="0 0 0.333" quat="1 0 0 0">
+        <joint name="joint1" type="hinge" axis="0 0 1" range="-2.8973 2.8973" limited="true" damping="1" armature="0.1" frictionloss="1.2" />
+        <inertial pos="0.003875 0.002081 -0.04762" mass="4.97068" fullinertia="0.70337 0.70661 0.009117 -0.000139 0.006772 0.019169" />
+        <geom type="mesh" mesh="link1" material="white" contype="0" conaffinity="0" group="1" />
+        <geom type="mesh" mesh="link1_1" group="3" />
+        <body name="link2" pos="0 0 0" quat="0.707107 -0.707107 0 0">
+          <joint name="joint2" type="hinge" axis="0 0 1" range="-1.7628 1.7628" limited="true" damping="1" armature="0.1" frictionloss="1.2" />
+          <inertial pos="-0.003141 -0.02872 0.003495" mass="0.646926" fullinertia="0.007962 0.02811 0.025995 -0.003925 0.010254 0.000704" />
+          <geom type="mesh" mesh="link2" material="white" contype="0" conaffinity="0" group="1" />
+          <geom type="mesh" mesh="link2_1" group="3" />
+          <body name="link3" pos="0 -0.316 0" quat="0.707107 0.707107 0 0">
+            <joint name="joint3" type="hinge" axis="0 0 1" range="-2.8973 2.8973" limited="true" damping="1" armature="0.1" frictionloss="1" />
+            <inertial pos="0.027518 0.039252 -0.066502" mass="3.2286" fullinertia="0.037242 0.036155 0.01083 -0.004761 -0.011396 -0.012805" />
+            <geom type="mesh" mesh="link3_0" material="white" contype="0" conaffinity="0" group="1" />
+            <geom type="mesh" mesh="link3_1" material="white" contype="0" conaffinity="0" group="1" />
+            <geom type="mesh" mesh="link3_2" material="white" contype="0" conaffinity="0" group="1" />
+            <geom type="mesh" mesh="link3_3" material="black" contype="0" conaffinity="0" group="1" />
+            <geom type="mesh" mesh="link3" group="3" />
+            <body name="link4" pos="0.0825 0 0" quat="0.707107 0.707107 0 0">
+              <joint name="joint4" type="hinge" axis="0 0 1" range="-3.0718 -0.0698" limited="true" damping="1" armature="0.1" frictionloss="0.8" />
+              <inertial pos="-0.05317 0.104419 0.027454" mass="3.5879" fullinertia="0.025853 0.019552 0.028323 0.007796 -0.001332 0.008641" />
+              <geom type="mesh" mesh="link4_0" material="white" contype="0" conaffinity="0" group="1" />
+              <geom type="mesh" mesh="link4_1" material="white" contype="0" conaffinity="0" group="1" />
+              <geom type="mesh" mesh="link4_2" material="black" contype="0" conaffinity="0" group="1" />
+              <geom type="mesh" mesh="link4_3" material="white" contype="0" conaffinity="0" group="1" />
+              <geom type="mesh" mesh="link4" group="3" />
+              <body name="link5" pos="-0.0825 0.384 0" quat="0.707107 -0.707107 0 0">
+                <joint name="joint5" type="hinge" axis="0 0 1" range="-2.8973 2.8973" limited="true" damping="1" armature="0.1" frictionloss="0.5" />
+                <inertial pos="-0.011953 0.041065 -0.038437" mass="1.22595" fullinertia="0.035549 0.029474 0.008627 -0.002117 -0.004037 0.000229" />
+                <geom type="mesh" mesh="link5_0" material="black" contype="0" conaffinity="0" group="1" />
+                <geom type="mesh" mesh="link5_1" material="white" contype="0" conaffinity="0" group="1" />
+                <geom type="mesh" mesh="link5_2" material="white" contype="0" conaffinity="0" group="1" />
+                <geom type="mesh" mesh="link5_collision_0" group="3" />
+                <geom type="mesh" mesh="link5_collision_1" group="3" />
+                <geom type="mesh" mesh="link5_collision_2" group="3" />
+                <body name="link6" pos="0 0 0" quat="0.707107 0.707107 0 0">
+                  <joint name="joint6" type="hinge" axis="0 0 1" range="-0.0175 3.7525" limited="true" damping="1" armature="0.1" frictionloss="0.4" />
+                  <inertial pos="0.060149 -0.014117 -0.010517" mass="1.66656" fullinertia="0.001964 0.004354 0.005433 0.000109 -0.001158 0.000341" />
+                  <geom type="mesh" mesh="link6_0" material="off_white" contype="0" conaffinity="0" group="1" />
+                  <geom type="mesh" mesh="link6_1" material="white" contype="0" conaffinity="0" group="1" />
+                  <geom type="mesh" mesh="link6_2" material="black" contype="0" conaffinity="0" group="1" />
+                  <geom type="mesh" mesh="link6_3" material="white" contype="0" conaffinity="0" group="1" />
+                  <geom type="mesh" mesh="link6_4" material="white" contype="0" conaffinity="0" group="1" />
+                  <geom type="mesh" mesh="link6_5" material="white" contype="0" conaffinity="0" group="1" />
+                  <geom type="mesh" mesh="link6_6" material="white" contype="0" conaffinity="0" group="1" />
+                  <geom type="mesh" mesh="link6_7" material="light_blue" contype="0" conaffinity="0" group="1" />
+                  <geom type="mesh" mesh="link6_8" material="light_blue" contype="0" conaffinity="0" group="1" />
+                  <geom type="mesh" mesh="link6_9" material="black" contype="0" conaffinity="0" group="1" />
+                  <geom type="mesh" mesh="link6_10" material="black" contype="0" conaffinity="0" group="1" />
+                  <geom type="mesh" mesh="link6_11" material="white" contype="0" conaffinity="0" group="1" />
+                  <geom type="mesh" mesh="link6_12" material="green" contype="0" conaffinity="0" group="1" />
+                  <geom type="mesh" mesh="link6_13" material="white" contype="0" conaffinity="0" group="1" />
+                  <geom type="mesh" mesh="link6_14" material="black" contype="0" conaffinity="0" group="1" />
+                  <geom type="mesh" mesh="link6_15" material="black" contype="0" conaffinity="0" group="1" />
+                  <geom type="mesh" mesh="link6_16" material="white" contype="0" conaffinity="0" group="1" />
+                  <geom type="mesh" mesh="link6" group="3" />
+                  <body name="link7" pos="0.088 0 0" quat="0.707107 0.707107 0 0">
+                    <joint name="joint7" type="hinge" axis="0 0 1" range="-2.8973 2.8973" limited="true" damping="1" armature="0.1" frictionloss="0.3" />
+                    <inertial pos="0.010517 -0.004252 0.061597" mass="0.735522" fullinertia="0.012516 0.010027 0.004815 -0.000428 -0.001196 -0.000741" />
+                    <geom type="mesh" mesh="link7_0" material="white" contype="0" conaffinity="0" group="1" />
+                    <geom type="mesh" mesh="link7_1" material="black" contype="0" conaffinity="0" group="1" />
+                    <geom type="mesh" mesh="link7_2" material="black" contype="0" conaffinity="0" group="1" />
+                    <geom type="mesh" mesh="link7_3" material="black" contype="0" conaffinity="0" group="1" />
+                    <geom type="mesh" mesh="link7_4" material="black" contype="0" conaffinity="0" group="1" />
+                    <geom type="mesh" mesh="link7_5" material="black" contype="0" conaffinity="0" group="1" />
+                    <geom type="mesh" mesh="link7_6" material="black" contype="0" conaffinity="0" group="1" />
+                    <geom type="mesh" mesh="link7_7" material="white" contype="0" conaffinity="0" group="1" />
+                    <geom type="mesh" mesh="link7" group="3" />
+                    <body name="hand" pos="0 0 0.107" quat="0.92388 0 0 -0.382683">
+                      <inertial pos="-0.01 0 0.03" mass="0.73" fullinertia="0.001 0.0025 0.0017 0 0 0" />
+                      <geom type="mesh" mesh="hand_0" material="off_white" contype="0" conaffinity="0" group="1" />
+                      <geom type="mesh" mesh="hand_1" material="black" contype="0" conaffinity="0" group="1" />
+                      <geom type="mesh" mesh="hand_2" material="black" contype="0" conaffinity="0" group="1" />
+                      <geom type="mesh" mesh="hand_3" material="white" contype="0" conaffinity="0" group="1" />
+                      <geom type="mesh" mesh="hand_4" material="off_white" contype="0" conaffinity="0" group="1" />
+                      <geom type="mesh" mesh="hand" group="3" />
+                      <body name="left_finger" pos="0 0 0.0584" quat="1 0 0 0">
+                        <joint name="finger_joint1" type="slide" axis="0 1 0" range="0 0.04" limited="true" damping="1" armature="0.1" />
+                        <inertial pos="0 0 0" mass="0.015" fullinertia="2.375e-06 2.375e-06 7.5e-07 0 0 0" />
+                        <geom type="mesh" mesh="finger_0" material="off_white" contype="0" conaffinity="0" group="1" />
+                        <geom type="mesh" mesh="finger_1" material="black" contype="0" conaffinity="0" group="1" />
+                        <geom type="mesh" mesh="finger_0" group="3" />
+                        <geom type="box" size="0.0085 0.004 0.0085" pos="0 0.0055 0.0445" group="3" />
+                        <geom type="box" size="0.003 0.002 0.003" pos="0.0055 0.002 0.05" group="3" />
+                        <geom type="box" size="0.003 0.002 0.003" pos="-0.0055 0.002 0.05" group="3" />
+                        <geom type="box" size="0.003 0.002 0.0035" pos="0.0055 0.002 0.0395" group="3" />
+                        <geom type="box" size="0.003 0.002 0.0035" pos="-0.0055 0.002 0.0395" group="3" />
+                      </body>
+                      <body name="right_finger" pos="0 0 0.0584" quat="6.12323e-17 0 0 1">
+                        <joint name="finger_joint2" type="slide" axis="0 1 0" range="0 0.04" limited="true" damping="1" armature="0.1" />
+                        <inertial pos="0 0 0" mass="0.015" fullinertia="2.375e-06 2.375e-06 7.5e-07 0 0 0" />
+                        <geom type="mesh" mesh="finger_0" material="off_white" contype="0" conaffinity="0" group="1" />
+                        <geom type="mesh" mesh="finger_1" material="black" contype="0" conaffinity="0" group="1" />
+                        <geom type="mesh" mesh="finger_0" group="3" />
+                        <geom type="box" size="0.0085 0.004 0.0085" pos="0 0.0055 0.0445" group="3" />
+                        <geom type="box" size="0.003 0.002 0.003" pos="0.0055 0.002 0.05" group="3" />
+                        <geom type="box" size="0.003 0.002 0.003" pos="-0.0055 0.002 0.05" group="3" />
+                        <geom type="box" size="0.003 0.002 0.0035" pos="0.0055 0.002 0.0395" group="3" />
+                        <geom type="box" size="0.003 0.002 0.0035" pos="-0.0055 0.002 0.0395" group="3" />
+                      </body>
+                      <body name="pin" pos="0 0 0">
+                        <inertial pos="0 0 0.07" mass="0.086315" diaginertia="0.00014152105868720362 0.00014152105868720362 1.078940726967245e-06" />
+                        <geom name="pin_geom" type="cylinder" size="0.005 0.07" pos="0 0 0.07" material="pin_mat" condim="4" friction="0.5 0.005 0.0001" solref="0.02 1.0" solimp="0.9 0.95 0.001" />
+                        <site name="pin_tip" pos="0 0 0.14" size="0.003" rgba="1 0.15 0.15 0.6" />
+                      </body>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <motor name="joint1_act" joint="joint1" gear="1" ctrllimited="true" ctrlrange="-87 87" forcerange="-87 87" />
+    <motor name="joint2_act" joint="joint2" gear="1" ctrllimited="true" ctrlrange="-87 87" forcerange="-87 87" />
+    <motor name="joint3_act" joint="joint3" gear="1" ctrllimited="true" ctrlrange="-87 87" forcerange="-87 87" />
+    <motor name="joint4_act" joint="joint4" gear="1" ctrllimited="true" ctrlrange="-87 87" forcerange="-87 87" />
+    <motor name="joint5_act" joint="joint5" gear="1" ctrllimited="true" ctrlrange="-12 12" forcerange="-12 12" />
+    <motor name="joint6_act" joint="joint6" gear="1" ctrllimited="true" ctrlrange="-12 12" forcerange="-12 12" />
+    <motor name="joint7_act" joint="joint7" gear="1" ctrllimited="true" ctrlrange="-12 12" forcerange="-12 12" />
+    <position name="finger_joint2_act" joint="finger_joint2" kp="100" kv="10" forcerange="-100 100" />
+  </actuator>
+  <contact>
+    <exclude body1="link0" body2="link1" />
+    <exclude body1="hand" body2="link5" />
+  </contact>
+  <equality>
+    <joint joint1="finger_joint1" joint2="finger_joint2" polycoef="0 1 0 0 0" />
+  </equality>
+  <keyframe>
+    <key name="home" qpos="0 0 0 -1.57079 0 1.57079 -0.7853 0.04 0.04" ctrl="0 0 0 0 0 0 0 0.04" />
+  </keyframe>
+</mujoco>

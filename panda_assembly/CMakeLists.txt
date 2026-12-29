@@ -11,6 +11,11 @@
 #   panda_track_trajectories.exe   阶段一：直线 / 圆形 / 8 字轨迹跟踪
 #   panda_compare_solvers.exe      阶段二：COD / DLS / 自适应 DLS / 零空间 / QP 对比
 #   panda_view_compare.exe         阶段二：5 台 Panda 并排的 3D 实时对比演示（GLFW/OpenGL）
+#   panda_identify_gravity.exe     阶段三：重力与负载（pin）辨识
+#   panda_identify_friction.exe    阶段三：库仑 + 黏性摩擦辨识（单轴正反向多速度扫动）
+#   panda_identify_dynamics.exe    阶段三：刚体动态参数辨识（多正弦激励，77 参数）
+#   panda_drag_test.exe            阶段三：销尖外力脉冲拖动与释放（摩擦补偿比例 + 阻尼对比）
+#   panda_view_drag.exe            阶段三：4 台 Panda 并排的拖动与释放 3D 实时演示（GLFW/OpenGL）
 #===============================================================================
 
 set(EIGEN3_DIR "${MUJOCO_DEPS_ROOT}/Eigen3-3.4/include/eigen3"
@@ -26,6 +31,7 @@ add_library(panda_core STATIC
     control/kinematics.cpp
     control/ik_solvers.cpp
     control/scenarios.cpp
+    control/dynamics.cpp
 )
 
 # 运行期模型与输出目录直接写入程序（避免依赖当前工作目录，也规避加密软件对拷贝资源的二次加密）
@@ -53,6 +59,10 @@ set(PANDA_COMMANDS
     check_jacobian
     track_trajectories
     compare_solvers
+    identify_gravity
+    identify_friction
+    identify_dynamics
+    drag_test
 )
 
 foreach(_cmd ${PANDA_COMMANDS})
@@ -81,6 +91,20 @@ if(WIN32)
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
                 "${MUJOCO_DIR}/bin/mujoco.dll"
                 "$<TARGET_FILE_DIR:panda_view_compare>"
+        COMMENT "拷贝 mujoco.dll"
+    )
+endif()
+
+# 阶段三 3D 演示：4 台 Panda 并排对比拖动与释放
+add_executable(panda_view_drag "Function/view_drag/main.cpp")
+target_include_directories(panda_view_drag PRIVATE "${GLFW_DIR}/include")
+target_link_directories(panda_view_drag PRIVATE "${GLFW_DIR}/lib")
+target_link_libraries(panda_view_drag PRIVATE panda_core glfw3 OpenGL::GL)
+if(WIN32)
+    add_custom_command(TARGET panda_view_drag POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "${MUJOCO_DIR}/bin/mujoco.dll"
+                "$<TARGET_FILE_DIR:panda_view_drag>"
         COMMENT "拷贝 mujoco.dll"
     )
 endif()

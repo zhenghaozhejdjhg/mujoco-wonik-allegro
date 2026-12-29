@@ -12,6 +12,9 @@ using Jacobian = Eigen::Matrix<double, 6, kNumArmJoints>;
 
 Eigen::Vector3d rotation_vector(const Eigen::Matrix3d& R);
 
+// 旋转向量 -> 旋转矩阵（Rodrigues），用于姿态插值
+Eigen::Matrix3d rotation_matrix_from_vector(const Eigen::Vector3d& w);
+
 struct PoseError {
     Eigen::Vector3d pos = Eigen::Vector3d::Zero();  // 位置误差（基座系，m）
     Eigen::Vector3d rot = Eigen::Vector3d::Zero();  // 姿态误差旋转向量（基座系，rad）

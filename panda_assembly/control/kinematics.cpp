@@ -23,6 +23,15 @@ Eigen::Vector3d rotation_vector(const Eigen::Matrix3d& R)
     return v * (angle / n);
 }
 
+Eigen::Matrix3d rotation_matrix_from_vector(const Eigen::Vector3d& w)
+{
+    const double angle = w.norm();
+    if (angle < 1e-12) {
+        return Eigen::Matrix3d::Identity();
+    }
+    return Eigen::AngleAxisd(angle, w / angle).toRotationMatrix();
+}
+
 PoseError pose_error(const Eigen::Vector3d& p_des, const Eigen::Matrix3d& R_des,
                      const Eigen::Vector3d& p, const Eigen::Matrix3d& R)
 {

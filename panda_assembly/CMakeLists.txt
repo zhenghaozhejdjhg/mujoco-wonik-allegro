@@ -16,6 +16,7 @@
 #   panda_identify_dynamics.exe    阶段三：刚体动态参数辨识（多正弦激励，77 参数）
 #   panda_drag_test.exe            阶段三：销尖外力脉冲拖动与释放（摩擦补偿比例 + 阻尼对比）
 #   panda_view_drag.exe            阶段三：4 台 Panda 并排的拖动与释放 3D 实时演示（GLFW/OpenGL）
+#   panda_drag_arm.exe             阶段三：交互式 3D 机械臂自由拖动（鼠标拖动销尖，辨识参数补偿）
 #===============================================================================
 
 set(EIGEN3_DIR "${MUJOCO_DEPS_ROOT}/Eigen3-3.4/include/eigen3"
@@ -105,6 +106,20 @@ if(WIN32)
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
                 "${MUJOCO_DIR}/bin/mujoco.dll"
                 "$<TARGET_FILE_DIR:panda_view_drag>"
+        COMMENT "拷贝 mujoco.dll"
+    )
+endif()
+
+# 阶段三 交互式 3D 拖动指令：鼠标拖动销尖，用辨识参数做重力/摩擦补偿
+add_executable(panda_drag_arm "Function/drag_arm/main.cpp")
+target_include_directories(panda_drag_arm PRIVATE "${GLFW_DIR}/include")
+target_link_directories(panda_drag_arm PRIVATE "${GLFW_DIR}/lib")
+target_link_libraries(panda_drag_arm PRIVATE panda_core glfw3 OpenGL::GL)
+if(WIN32)
+    add_custom_command(TARGET panda_drag_arm POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "${MUJOCO_DIR}/bin/mujoco.dll"
+                "$<TARGET_FILE_DIR:panda_drag_arm>"
         COMMENT "拷贝 mujoco.dll"
     )
 endif()

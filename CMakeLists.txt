@@ -81,8 +81,14 @@ set(FANGZHEN_MODELS
 list(LENGTH FANGZHEN_MODELS FANGZHEN_MODEL_COUNT)
 set(FANGZHEN_MODEL_ENTRIES "")
 foreach(_model ${FANGZHEN_MODELS})
+    if(_model STREQUAL "franka-emika-panda")
+        # Panda 使用阶段三力矩拖动场景：带销、关节摩擦与力矩电机，与辨识参数匹配
+        set(_model_path "${CMAKE_SOURCE_DIR}/panda_assembly/scenes/panda_pin_torque_vis.xml")
+    else()
+        set(_model_path "${CMAKE_SOURCE_DIR}/model/${_model}/${_model}.xml")
+    endif()
     string(APPEND FANGZHEN_MODEL_ENTRIES
-        "    { \"${_model}\", \"${CMAKE_SOURCE_DIR}/model/${_model}/${_model}.xml\" },\n")
+        "    { \"${_model}\", \"${_model_path}\" },\n")
 endforeach()
 
 # 生成 model_path.h：把模型注册表（名称 + 源目录绝对路径）写入程序。
@@ -170,3 +176,6 @@ endif()
 
 # Panda 力引导装配仿真（C++ 核心库与 Function 指令）
 add_subdirectory(panda_assembly)
+
+# 查看器的 Panda 示教拖动复用 panda_core 的动力学回归与摩擦模型（阶段三辨识参数）
+target_link_libraries(wonik_allegro_sim PRIVATE panda_core)

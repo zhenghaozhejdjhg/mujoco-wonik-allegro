@@ -17,6 +17,10 @@
 #include <chrono>
 #include <thread>
 #include <array>
+#include <vector>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
 
 #include <mujoco/mujoco.h>
 #include <imgui/imgui.h>
@@ -90,6 +94,49 @@ namespace viewer
             out_sx = static_cast<float>(fsx * win_w / fb_w);
             out_sy = static_cast<float>(fsy * win_h / fb_h);
             return true;
+        }
+
+        // 读取阶段三辨识出的重力参数（28 个）与摩擦参数（7×fc + 7×fv）
+        bool load_gravity_params_file(const std::filesystem::path& path,
+                                      Eigen::Matrix<double, panda::kGravityParamDim, 1>& pi)
+        {
+            std::ifstream in(path);
+            if (!in) return false;
+            std::string line;
+            std::getline(in, line);
+            std::stringstream ss(line);
+            std::string tok;
+            int idx = 0;
+            while (std::getline(ss, tok, ','))
+            {
+                if (idx >= panda::kGravityParamDim) break;
+                pi[idx++] = std::stod(tok);
+            }
+            return idx == panda::kGravityParamDim;
+        }
+
+        bool load_friction_params_file(const std::filesystem::path& path, panda::FrictionParams& fp)
+        {
+            std::ifstream in(path);
+            if (!in) return false;
+            std::string line;
+            std::getline(in, line);  // 表头
+            int count = 0;
+            while (std::getline(in, line))
+            {
+                if (line.empty()) continue;
+                std::stringstream ss(line);
+                std::string tok;
+                std::vector<std::string> cols;
+                while (std::getline(ss, tok, ',')) cols.push_back(tok);
+                if (cols.size() < 3) continue;
+                const int j = std::stoi(cols[0]) - 1;
+                if (j < 0 || j >= panda::kNumArmJoints) continue;
+                fp.fc[static_cast<size_t>(j)] = std::stod(cols[1]);
+                fp.fv[static_cast<size_t>(j)] = std::stod(cols[2]);
+                ++count;
+            }
+            return count == panda::kNumArmJoints;
         }
     }
 
@@ -222,6 +269,11 @@ namespace viewer
             mj_resetDataKeyframe(new_m, new_d, 0);
         }
 
+        if (teach_scratch_)
+        {
+            mj_deleteData(teach_scratch_);
+            teach_scratch_ = nullptr;
+        }
         if (m_)
         {
             mjv_freeScene(&scn_);
@@ -235,14 +287,98 @@ namespace viewer
         cur_model_ = index;
         selected_joint_ = 0;
 
-        // 末端 site（示教模式用）；不同模型 site 名不同，找不到则禁用示教
-        eef_site_ = mj_name2id(m_, mjOBJ_SITE, "ur5e_eef_site");
+        // 末端 site（示教模式用）；不同模型 site 名不同，按候选名查找，找不到则禁用示教
+        eef_site_ = -1;
+        for (const char* site_name : {"ur5e_eef_site", "panda_eef_site", "eef_site", "tcp",
+                                      "pin_tip"})
+        {
+            const int sid = mj_name2id(m_, mjOBJ_SITE, site_name);
+            if (sid >= 0)
+            {
+                eef_site_ = sid;
+                break;
+            }
+        }
         teach_mode_ = false;
         teach_dragging_ = false;
+        teach_torque_mode_ = false;
+        pin_body_id_ = -1;
+        teach_force_[0] = teach_force_[1] = teach_force_[2] = 0.0;
         for (int i = 0; i < 6; ++i)
         {
             adm_vel_[i] = 0.0;
             virtual_wrench_[i] = 0.0;
+        }
+
+        // Panda + pin 力矩场景：加载阶段三辨识参数，示教改为力矩拖动
+        if (eef_site_ >= 0 && mj_name2id(m_, mjOBJ_SITE, "pin_tip") >= 0)
+        {
+            const std::filesystem::path phase3_dir =
+                std::filesystem::path(PANDA_ASSEMBLY_ROOT) / "runs" / "phase3";
+            const bool ok_g = load_gravity_params_file(
+                phase3_dir / "identify_gravity" / "gravity_params.csv", teach_pi_g_);
+            const bool ok_f = load_friction_params_file(
+                phase3_dir / "identify_friction" / "identified_friction.csv", teach_fp_);
+            pin_body_id_ = mj_name2id(m_, mjOBJ_BODY, "pin");
+            if (ok_g && ok_f && pin_body_id_ >= 0)
+            {
+                try
+                {
+                    teach_info_ = panda::make_dynamics_model_info(m_);
+                    teach_scratch_ = mj_makeData(m_);
+                    mj_resetDataKeyframe(m_, teach_scratch_, 0);
+                    bool act_ok = true;
+                    for (int k = 0; k < panda::kNumArmJoints; ++k)
+                    {
+                        int aid = -1;
+                        for (int a = 0; a < m_->nu; ++a)
+                        {
+                            if (m_->actuator_trntype[a] == mjTRN_JOINT &&
+                                m_->actuator_trnid[2 * a] ==
+                                    teach_info_.joint_ids[static_cast<size_t>(k)] &&
+                                m_->actuator_biastype[a] == mjBIAS_NONE)
+                            {
+                                aid = a;
+                                break;
+                            }
+                        }
+                        if (aid < 0)
+                        {
+                            act_ok = false;
+                            break;
+                        }
+                        teach_act_ids_[static_cast<size_t>(k)] = aid;
+                    }
+                    if (act_ok)
+                    {
+                        teach_torque_mode_ = true;
+                    }
+                    else
+                    {
+                        mj_deleteData(teach_scratch_);
+                        teach_scratch_ = nullptr;
+                    }
+                }
+                catch (...)
+                {
+                    if (teach_scratch_)
+                    {
+                        mj_deleteData(teach_scratch_);
+                        teach_scratch_ = nullptr;
+                    }
+                }
+            }
+            else
+            {
+                console_log_.push_back(
+                    "[warn] 未找到阶段三辨识参数（先运行 panda_identify_gravity / "
+                    "panda_identify_friction），示教回退为运动学/IK 模式");
+            }
+        }
+        if (teach_torque_mode_)
+        {
+            console_log_.push_back(
+                "[info] Panda 示教：使用阶段三辨识参数力矩拖动（alpha=1.0, D=8.0）");
         }
 
         mjv_defaultCamera(&cam_);
@@ -408,12 +544,17 @@ namespace viewer
         if (!paused_)
         {
             const double simstart = d_->time;
-            const int nstep = static_cast<int>(speed_ / (1.0 / (1.0 / kFramePeriod)));
-            (void)nstep;
+            int substep = 0;
             while (d_->time - simstart < kFramePeriod)
             {
+                // 辨识参数力矩拖动：每 4 个物理步（2 ms）更新一次力矩与外力
+                if (teach_torque_mode_ && teach_scratch_ && (substep % 4 == 0))
+                {
+                    teach_torque_control_step();
+                }
                 mj_step(m_, d_);
                 ++step_count_;
+                ++substep;
             }
         }
         else
@@ -421,8 +562,8 @@ namespace viewer
             mj_forward(m_, d_);
         }
 
-        // ---- 示教控制（导纳滤波 + IK；在 site_xpos 更新之后、渲染之前）----
-        if (teach_mode_ && eef_site_ >= 0)
+        // ---- 示教控制（运动学/IK 模式；力矩拖动模式已在步进前完成控制）----
+        if (teach_mode_ && eef_site_ >= 0 && !teach_torque_mode_)
         {
             teach_control_step();
         }
@@ -479,7 +620,8 @@ namespace viewer
                 double fmag = mju_sqrt(virtual_wrench_[0] * virtual_wrench_[0] +
                                        virtual_wrench_[1] * virtual_wrench_[1] +
                                        virtual_wrench_[2] * virtual_wrench_[2]);
-                double arrow_len = std::clamp(0.003 * fmag, 0.04, 0.25);
+                double arrow_len = std::clamp((teach_torque_mode_ ? 0.008 : 0.004) * fmag,
+                                              0.04, 0.25);
                 double to[3];
                 if (fmag > 1e-9)
                 {
@@ -999,23 +1141,41 @@ namespace viewer
                 {
                     ImGui::BeginDisabled();
                 }
-                float mass = static_cast<float>(teach_mass_);
-                float damp = static_cast<float>(teach_damping_);
-                float rmass = static_cast<float>(teach_rot_mass_);
-                float rdamp = static_cast<float>(teach_rot_damping_);
-                ImGui::SliderFloat("Mass", &mass, 0.5f, 10.0f, "%.2f");
-                ImGui::SliderFloat("Damping", &damp, 5.0f, 100.0f, "%.1f");
-                ImGui::SliderFloat("Rot. Mass", &rmass, 0.05f, 2.0f, "%.3f");
-                ImGui::SliderFloat("Rot. Damping", &rdamp, 1.0f, 20.0f, "%.1f");
-                teach_mass_ = mass;
-                teach_damping_ = damp;
-                teach_rot_mass_ = rmass;
-                teach_rot_damping_ = rdamp;
-                if (!teach_mode_)
+                if (teach_torque_mode_)
                 {
-                    ImGui::EndDisabled();
+                    float alpha = static_cast<float>(teach_alpha_);
+                    float dval = static_cast<float>(teach_d_);
+                    ImGui::SliderFloat("Friction alpha", &alpha, 0.0f, 1.0f, "%.2f");
+                    ImGui::SliderFloat("Damping D", &dval, 0.0f, 30.0f, "%.1f");
+                    teach_alpha_ = alpha;
+                    teach_d_ = dval;
+                    if (!teach_mode_)
+                    {
+                        ImGui::EndDisabled();
+                    }
+                    ImGui::TextDisabled("阶段三辨识参数力矩拖动：tau = g_hat + alpha*tau_f_hat - D*qd");
+                    ImGui::TextDisabled("左键拖动红球施加虚拟弹簧力（松开即撤力），Shift=深度");
                 }
-                ImGui::TextDisabled("拖动红球：Shift=深度  左键=示教 (Ctrl 关闭扰动)");
+                else
+                {
+                    float mass = static_cast<float>(teach_mass_);
+                    float damp = static_cast<float>(teach_damping_);
+                    float rmass = static_cast<float>(teach_rot_mass_);
+                    float rdamp = static_cast<float>(teach_rot_damping_);
+                    ImGui::SliderFloat("Mass", &mass, 0.5f, 10.0f, "%.2f");
+                    ImGui::SliderFloat("Damping", &damp, 5.0f, 100.0f, "%.1f");
+                    ImGui::SliderFloat("Rot. Mass", &rmass, 0.05f, 2.0f, "%.3f");
+                    ImGui::SliderFloat("Rot. Damping", &rdamp, 1.0f, 20.0f, "%.1f");
+                    teach_mass_ = mass;
+                    teach_damping_ = damp;
+                    teach_rot_mass_ = rmass;
+                    teach_rot_damping_ = rdamp;
+                    if (!teach_mode_)
+                    {
+                        ImGui::EndDisabled();
+                    }
+                    ImGui::TextDisabled("拖动红球：Shift=深度  左键=示教 (Ctrl 关闭扰动)");
+                }
             }
         }
     }
@@ -1037,6 +1197,7 @@ namespace viewer
         ImGui::SeparatorText("示教拖动（T 开启）");
         ImGui::BulletText("T / 工具栏 Teach  开启 / 关闭示教模式");
         ImGui::BulletText("左键拖动红球      导纳滤波 + IK 拖动末端");
+        ImGui::BulletText("Panda（力矩场景）  使用阶段三辨识参数：重力/摩擦补偿 + 虚拟弹簧拖动");
         ImGui::BulletText("Shift + 左键拖动  沿相机深度方向移动");
         ImGui::BulletText("红球 = 实际 TCP，绿球 = 期望 TCP");
         ImGui::Spacing();
@@ -1688,6 +1849,15 @@ namespace viewer
                     if (dist < self->overlay_radius_ + 8.0f)
                     {
                         self->teach_dragging_ = true;
+                        if (self->teach_torque_mode_)
+                        {
+                            const double* tcp = self->d_->site_xpos + 3 * self->eef_site_;
+                            for (int k = 0; k < 3; ++k)
+                            {
+                                self->teach_anchor_[k] = tcp[k];
+                                self->teach_target_pos_[k] = tcp[k];
+                            }
+                        }
                         return;
                     }
                 }
@@ -1699,6 +1869,7 @@ namespace viewer
                 {
                     self->virtual_wrench_[i] = 0.0;
                 }
+                self->teach_force_[0] = self->teach_force_[1] = self->teach_force_[2] = 0.0;
                 return;
             }
         }
@@ -1776,6 +1947,7 @@ namespace viewer
             teach_mode_ = false;
             return;
         }
+        mj_forward(m_, d_);
         teach_mode_ = !teach_mode_;
         teach_dragging_ = false;
         for (int i = 0; i < 6; ++i)
@@ -1783,6 +1955,8 @@ namespace viewer
             adm_vel_[i] = 0.0;
             virtual_wrench_[i] = 0.0;
         }
+        teach_force_[0] = teach_force_[1] = teach_force_[2] = 0.0;
+        mju_zero(d_->qfrc_applied, m_->nv);
         if (teach_mode_)
         {
             // 期望位姿 = 当前 TCP 位姿（位置 + 姿态）
@@ -1790,9 +1964,22 @@ namespace viewer
             teach_target_pos_[0] = tcp[0];
             teach_target_pos_[1] = tcp[1];
             teach_target_pos_[2] = tcp[2];
+            teach_anchor_[0] = tcp[0];
+            teach_anchor_[1] = tcp[1];
+            teach_anchor_[2] = tcp[2];
             // site_xmat 为 9 元素旋转矩阵（行主序），转四元数
             mju_mat2Quat(teach_target_quat_, d_->site_xmat + 9 * eef_site_);
-            console_log_.push_back("[info] 示教模式已开启：拖动红球（Shift=深度）");
+            if (teach_torque_mode_)
+            {
+                if (paused_) paused_ = false;  // 力矩拖动需要物理步进
+                console_log_.push_back(
+                    "[info] 示教模式已开启（阶段三辨识参数力矩拖动）：拖动红球，"
+                    "alpha/D 可在 Teaching 面板调整");
+            }
+            else
+            {
+                console_log_.push_back("[info] 示教模式已开启：拖动红球（Shift=深度）");
+            }
         }
         else
         {
@@ -1854,13 +2041,35 @@ namespace viewer
         // 位移限幅
         const double disp_mag = std::sqrt(disp[0] * disp[0] + disp[1] * disp[1] +
                                           disp[2] * disp[2]);
-        if (disp_mag > 0.03)
+        if (disp_mag > 0.04)
         {
-            const double s = 0.03 / disp_mag;
+            const double s = 0.04 / disp_mag;
             disp[0] *= s; disp[1] *= s; disp[2] *= s;
         }
 
-        constexpr double kK = 160.0;
+        // 辨识参数力矩拖动：目标点直接跟随鼠标位移，力由虚拟弹簧-阻尼在控制步中产生
+        if (teach_torque_mode_)
+        {
+            double tgt[3] = { teach_target_pos_[0] + disp[0],
+                              teach_target_pos_[1] + disp[1],
+                              teach_target_pos_[2] + disp[2] };
+            double off[3] = { tgt[0] - teach_anchor_[0],
+                              tgt[1] - teach_anchor_[1],
+                              tgt[2] - teach_anchor_[2] };
+            const double off_n = std::sqrt(off[0] * off[0] + off[1] * off[1] + off[2] * off[2]);
+            constexpr double kMaxRadius = 0.35;  // 目标点相对抓取点最大偏移 m
+            if (off_n > kMaxRadius)
+            {
+                const double s = kMaxRadius / off_n;
+                for (int k = 0; k < 3; ++k) tgt[k] = teach_anchor_[k] + off[k] * s;
+            }
+            if (tgt[2] < 0.10) tgt[2] = 0.10;  // 避免目标点压入地面
+            for (int k = 0; k < 3; ++k) teach_target_pos_[k] = tgt[k];
+            teach_dragging_ = true;
+            return;
+        }
+
+        constexpr double kK = 400.0;
         virtual_wrench_[0] = disp[0] * kK;
         virtual_wrench_[1] = disp[1] * kK;
         virtual_wrench_[2] = disp[2] * kK;
@@ -1898,8 +2107,8 @@ namespace viewer
         for (int i = 0; i < 6; ++i) adm_vel_[i] += ddx[i] * dt;
 
         // 速度限幅
-        constexpr double kMaxLinVel = 0.3;
-        constexpr double kMaxAngVel = 0.8;
+        constexpr double kMaxLinVel = 1.0;
+        constexpr double kMaxAngVel = 2.0;
         for (int i = 0; i < 3; ++i)
             adm_vel_[i] = std::clamp(adm_vel_[i], -kMaxLinVel, kMaxLinVel);
         for (int i = 3; i < 6; ++i)
@@ -1935,13 +2144,24 @@ namespace viewer
         }
 
         // 4. IK：阻尼最小二乘 Δq = J^T (J J^T + λ²I)^{-1} (x_target - x_cur)
-        //    仅用平移雅可比（3×nv）。UR5e 为 6 个 hinge 关节，nv == 6。
+        //    仅用平移雅可比（3×nv），支持任意自由度（UR5e 6 轴 / Panda 7 轴 + 夹爪）
         const int nv = m_->nv;
-        if (nv > 6) return;  // 本实现假定 6 自由度机械臂（UR5e）
+        if (nv <= 0) return;
         const double* tcp = d_->site_xpos + 3 * eef_site_;
 
-        double jacp[18];  // 3 × nv（nv 为 6）
-        mj_jacSite(m_, d_, jacp, nullptr, eef_site_);
+        std::vector<double> jacp(3 * static_cast<size_t>(nv), 0.0);
+        mj_jacSite(m_, d_, jacp.data(), nullptr, eef_site_);
+
+        // 仅驱动转动关节（跳过夹爪等移动关节）
+        std::vector<int> active(static_cast<size_t>(nv), 1);
+        for (int k = 0; k < nv; ++k)
+        {
+            const int jid = m_->dof_jntid[k];
+            if (jid >= 0 && m_->jnt_type[jid] == mjJNT_SLIDE)
+            {
+                active[static_cast<size_t>(k)] = 0;
+            }
+        }
 
         // 位置误差
         const double err[3] = { teach_target_pos_[0] - tcp[0],
@@ -1958,7 +2178,9 @@ namespace viewer
                 double s = 0.0;
                 for (int k = 0; k < nv; ++k)
                 {
-                    s += jacp[r * nv + k] * jacp[c * nv + k];
+                    if (!active[static_cast<size_t>(k)]) continue;
+                    s += jacp[static_cast<size_t>(r * nv + k)] *
+                         jacp[static_cast<size_t>(c * nv + k)];
                 }
                 M[r * 3 + c] = s + (r == c ? lambda2 : 0.0);
             }
@@ -1991,25 +2213,147 @@ namespace viewer
         Minv[8] = (a * e - b * d) * invdet;
 
         // dq = J^T Minv err
-        double dq_joint[6];
+        std::vector<double> dq_joint(static_cast<size_t>(nv), 0.0);
         for (int k = 0; k < nv; ++k)
         {
+            if (!active[static_cast<size_t>(k)]) continue;
             double s = 0.0;
             for (int r = 0; r < 3; ++r)
             {
                 double tmp = 0.0;
                 for (int c = 0; c < 3; ++c) tmp += Minv[r * 3 + c] * err[c];
-                s += jacp[r * nv + k] * tmp;
+                s += jacp[static_cast<size_t>(r * nv + k)] * tmp;
             }
-            dq_joint[k] = s;
+            dq_joint[static_cast<size_t>(k)] = s;
         }
 
         // 叠加到 qpos 后前向更新
         for (int k = 0; k < nv; ++k)
         {
-            d_->qpos[k] += dq_joint[k];
+            if (!active[static_cast<size_t>(k)]) continue;
+            const int jid = m_->dof_jntid[k];
+            const int qadr = m_->jnt_qposadr[jid];
+            d_->qpos[qadr] += dq_joint[static_cast<size_t>(k)];
+            d_->qvel[k] = 0.0;
+        }
+        // 位置伺服模型（如 Panda）：同步执行器目标到新关节角，避免伺服把机械臂拉回旧目标
+        for (int act = 0; act < m_->nu; ++act)
+        {
+            if (m_->actuator_trntype[act] != mjTRN_JOINT) continue;
+            if (m_->actuator_biastype[act] != mjBIAS_AFFINE) continue;  // 仅位置型伺服
+            const int jid = m_->actuator_trnid[2 * act];
+            if (jid < 0) continue;
+            const int dof = m_->jnt_dofadr[jid];
+            if (dof < 0 || dof >= nv || !active[static_cast<size_t>(dof)]) continue;
+            double val = d_->qpos[m_->jnt_qposadr[jid]];
+            if (m_->actuator_ctrllimited[act])
+            {
+                val = std::clamp(val, m_->actuator_ctrlrange[2 * act],
+                                 m_->actuator_ctrlrange[2 * act + 1]);
+            }
+            d_->ctrl[act] = val;
         }
         mj_forward(m_, d_);
+    }
+
+    // 阶段三辨识参数力矩拖动：虚拟弹簧力施加在销尖 + 重力/摩擦补偿力矩
+    //   tau_cmd = g_hat(q) + alpha * tau_f_hat(qd) - D * qd
+    // 非示教状态仍做重力补偿（alpha=0, D=0），避免力矩模型在运行时自由下落
+    void Viewer::teach_torque_control_step()
+    {
+        if (!m_ || !d_ || !teach_scratch_ || eef_site_ < 0 || pin_body_id_ < 0) return;
+
+        mj_forward(m_, d_);  // 刷新运动学（外力作用点与 site 雅可比）
+
+        const double* tip = d_->site_xpos + 3 * eef_site_;
+        const int nv = m_->nv;
+        std::vector<double> jacp(3 * static_cast<size_t>(nv), 0.0);
+        mj_jacSite(m_, d_, jacp.data(), nullptr, eef_site_);
+        double vel[3] = {0.0, 0.0, 0.0};
+        for (int i = 0; i < nv; ++i)
+        {
+            for (int r = 0; r < 3; ++r)
+            {
+                vel[r] += jacp[static_cast<size_t>(r * nv + i)] * d_->qvel[i];
+            }
+        }
+
+        // 鼠标拖动力：虚拟弹簧-阻尼（拖动时生效，松开即撤力）
+        double F[3] = {0.0, 0.0, 0.0};
+        if (teach_mode_ && teach_dragging_)
+        {
+            constexpr double kSpringK = 250.0;  // N/m
+            constexpr double kSpringB = 12.0;   // N·s/m
+            constexpr double kForceMax = 40.0;  // N
+            for (int k = 0; k < 3; ++k)
+            {
+                F[k] = kSpringK * (teach_target_pos_[k] - tip[k]) - kSpringB * vel[k];
+            }
+            const double fn = std::sqrt(F[0] * F[0] + F[1] * F[1] + F[2] * F[2]);
+            if (fn > kForceMax)
+            {
+                for (int k = 0; k < 3; ++k) F[k] *= kForceMax / fn;
+            }
+            // 安全保护：接触 / 销尖过低 / 接近关节限位时撤销拖动力
+            bool safe = (d_->ncon == 0) && (tip[2] > 0.06);
+            for (int k = 0; k < panda::kNumArmJoints && safe; ++k)
+            {
+                const int jid = teach_info_.joint_ids[static_cast<size_t>(k)];
+                const double qk = d_->qpos[m_->jnt_qposadr[jid]];
+                if (qk < m_->jnt_range[2 * jid] + 0.04 ||
+                    qk > m_->jnt_range[2 * jid + 1] - 0.04)
+                {
+                    safe = false;
+                }
+            }
+            if (!safe)
+            {
+                F[0] = F[1] = F[2] = 0.0;
+                teach_dragging_ = false;
+            }
+        }
+        for (int k = 0; k < 3; ++k)
+        {
+            teach_force_[k] = F[k];
+            virtual_wrench_[k] = F[k];
+        }
+        virtual_wrench_[3] = virtual_wrench_[4] = virtual_wrench_[5] = 0.0;
+
+        // 清零外力并施加到 pin 刚体销尖点
+        mju_zero(d_->qfrc_applied, m_->nv);
+        const double fn = std::sqrt(F[0] * F[0] + F[1] * F[1] + F[2] * F[2]);
+        if (fn > 1e-9)
+        {
+            const double tq0[3] = {0.0, 0.0, 0.0};
+            mj_applyFT(m_, d_, F, tq0, tip, pin_body_id_, d_->qfrc_applied);
+        }
+
+        // 辨识参数：重力前馈 g_hat(q) + 摩擦补偿 tau_f_hat(qd)
+        panda::ArmVector q = panda::ArmVector::Zero();
+        panda::ArmVector qd = panda::ArmVector::Zero();
+        for (int k = 0; k < panda::kNumArmJoints; ++k)
+        {
+            const size_t i = static_cast<size_t>(k);
+            q[i] = d_->qpos[teach_info_.qpos_adr[i]];
+            qd[i] = d_->qvel[teach_info_.dof_adr[i]];
+            teach_scratch_->qpos[teach_info_.qpos_adr[i]] = q[i];
+            teach_scratch_->qvel[teach_info_.dof_adr[i]] = 0.0;
+        }
+        mj_forward(m_, teach_scratch_);
+        const Eigen::Matrix<double, panda::kNumArmJoints, panda::kGravityParamDim> Yg =
+            panda::gravity_regressor(m_, teach_scratch_, teach_info_);
+        const panda::ArmVector tau_g = Yg * teach_pi_g_;
+        const panda::ArmVector tau_f = panda::friction_compensation(teach_fp_, qd);
+        const double alpha = teach_mode_ ? teach_alpha_ : 0.0;
+        const double damp = teach_mode_ ? teach_d_ : 0.0;
+        for (int k = 0; k < panda::kNumArmJoints; ++k)
+        {
+            const int aid = teach_act_ids_[static_cast<size_t>(k)];
+            double tau = tau_g[k] + alpha * tau_f[k] - damp * qd[k];
+            const double lim = m_->actuator_forcerange[2 * aid + 1];
+            tau = std::clamp(tau, -0.98 * lim, 0.98 * lim);
+            d_->ctrl[aid] = tau;
+        }
     }
 
     // 投影 TCP 到窗口坐标（供 2D 叠加圈命中 + 绘制）
@@ -2067,7 +2411,8 @@ namespace viewer
                                           virtual_wrench_[2] * virtual_wrench_[2]);
             const double max_len = 0.25;
             const double min_len = 0.04;
-            const double arrow_len = std::clamp(0.003 * fmag, min_len, max_len);
+            const double arrow_len = std::clamp((teach_torque_mode_ ? 0.008 : 0.004) * fmag,
+                                                min_len, max_len);
             double end[3];
             if (fmag > 1e-9)
             {
@@ -2104,6 +2449,11 @@ namespace viewer
             ImGui_ImplOpenGL3_Shutdown();
             ImGui_ImplGlfw_Shutdown();
             ImGui::DestroyContext();
+        }
+        if (teach_scratch_)
+        {
+            mj_deleteData(teach_scratch_);
+            teach_scratch_ = nullptr;
         }
         if (m_)
         {

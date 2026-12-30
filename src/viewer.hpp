@@ -9,9 +9,11 @@
 
 #include <GLFW/glfw3.h>
 
+#include <array>
 #include <string>
 #include <vector>
 
+#include "control/dynamics.h"
 #include "theme.hpp"
 
 namespace fangzhen
@@ -60,6 +62,8 @@ namespace viewer
         void teach_apply_virtual_force(double dx, double dy);
         bool teach_project_tcp(float& sx, float& sy) const;
         void draw_teach_overlay();
+        // ---- 示教模式：阶段三辨识参数力矩拖动（Panda + pin 力矩场景）----
+        void teach_torque_control_step();
 
         // ---- GLFW 回调 ----
         static void key_callback(GLFWwindow* w, int key, int sc, int act, int mods);
@@ -102,11 +106,24 @@ namespace viewer
         double teach_target_quat_[4] = {1.0, 0.0, 0.0, 0.0}; // 期望 TCP 姿态
         double adm_vel_[6] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0}; // 导纳速度（线+角）
         double virtual_wrench_[6] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0}; // 虚拟力/力矩
-        // 导纳参数
-        double teach_mass_ = 2.0;
-        double teach_damping_ = 50.0;
-        double teach_rot_mass_ = 0.5;
-        double teach_rot_damping_ = 10.0;
+        // 导纳参数（运动学/IK 示教模式）
+        double teach_mass_ = 0.5;
+        double teach_damping_ = 12.0;
+        double teach_rot_mass_ = 0.2;
+        double teach_rot_damping_ = 3.0;
+        // 辨识参数力矩拖动模式（Panda + pin 力矩场景）
+        bool teach_torque_mode_ = false;
+        double teach_alpha_ = 1.0;         // 摩擦补偿比例 alpha
+        double teach_d_ = 8.0;             // 阻尼 D (N·m·s/rad)
+        double teach_anchor_[3] = {0.0, 0.0, 0.0};
+        double teach_force_[3] = {0.0, 0.0, 0.0};
+        panda::DynamicsModelInfo teach_info_{};
+        Eigen::Matrix<double, panda::kGravityParamDim, 1> teach_pi_g_ =
+            Eigen::Matrix<double, panda::kGravityParamDim, 1>::Zero();
+        panda::FrictionParams teach_fp_{};
+        mjData* teach_scratch_ = nullptr;
+        std::array<int, panda::kNumArmJoints> teach_act_ids_{};
+        int pin_body_id_ = -1;
         // 2D 叠加圈缓存（屏幕投影）
         float overlay_x_ = 0.0f;
         float overlay_y_ = 0.0f;

@@ -183,6 +183,7 @@
                       <geom type="mesh" mesh="hand_3" material="white" contype="0" conaffinity="0" group="1"/>
                       <geom type="mesh" mesh="hand_4" material="off_white" contype="0" conaffinity="0" group="1"/>
                       <geom type="mesh" mesh="hand" group="3"/>
+                      <site name="panda_eef_site" pos="0 0 0.105" size="0.02" rgba="0 0 0 0"/>
                       <body name="left_finger" pos="0 0 0.0584" quat="1 0 0 0">
                         <joint name="finger_joint1" type="slide" axis="0 1 0" range="0 0.04" limited="true" damping="1" armature="0.1"/>
                         <inertial pos="0 0 0" mass="0.015" fullinertia="2.375e-06 2.375e-06 7.5e-07 0 0 0"/>

@@ -17,6 +17,9 @@
 #   panda_drag_test.exe            阶段三：销尖外力脉冲拖动与释放（摩擦补偿比例 + 阻尼对比）
 #   panda_view_drag.exe            阶段三：4 台 Panda 并排的拖动与释放 3D 实时演示（GLFW/OpenGL）
 #   panda_drag_arm.exe             阶段三：交互式 3D 机械臂自由拖动（鼠标拖动销尖，辨识参数补偿）
+#   panda_admittance_contact.exe   阶段四：位置接口导纳控制（恒力 5 N，flat/slope/undulation）
+#   panda_impedance_contact.exe    阶段四：力矩接口阻抗控制（辨识动力学偏置 + 恒力 5 N）
+#   panda_hybrid_contact.exe       阶段四：力位混合控制（切向位置 + 法向力 PI）
 #===============================================================================
 
 set(EIGEN3_DIR "${MUJOCO_DEPS_ROOT}/Eigen3-3.4/include/eigen3"
@@ -33,6 +36,7 @@ add_library(panda_core STATIC
     control/ik_solvers.cpp
     control/scenarios.cpp
     control/dynamics.cpp
+    control/contact.cpp
 )
 
 # 运行期模型与输出目录直接写入程序（避免依赖当前工作目录，也规避加密软件对拷贝资源的二次加密）
@@ -64,6 +68,9 @@ set(PANDA_COMMANDS
     identify_friction
     identify_dynamics
     drag_test
+    admittance_contact
+    impedance_contact
+    hybrid_contact
 )
 
 foreach(_cmd ${PANDA_COMMANDS})
